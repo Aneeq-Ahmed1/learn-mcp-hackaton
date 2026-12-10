@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-09 18:30 UTC — Step 01 Gate 7 client evidence verified; NOTES.md drafted
-**Current step:** Step 01 — **deployed and tested in both clients**: `https://learn-mcp-step-01.dabros031.workers.dev/mcp` (Version `3805a633…`). Claude connector `Dabros031 MCP` returned `Hello, Aneeq!` and `9 Dec 2026, 23:12:01 (Asia/Karachi)`; ChatGPT connector `Learn MCP Step 01` returned `{greeting:"Hello, Aneeq!", name:"Aneeq"}` and `{timezone:"Asia/Karachi", iso:"2026-12-09T18:21:52.150Z", local:"9 Dec 2026, 23:21:52"}`. `NOTES.md` written
-**Next task:** Submission tasks for Step 01: the learner writes the three-line Reflection in `NOTES.md`, reviews and commits in GitHub Desktop (code, `NOTES.md`, `claude.png`, `chatgpt.png`), tags `step-01-done`, pushes, and submits/updates the form. Step 02 does not start until the learner says go
+**Last updated:** 2026-12-10 08:18 UTC — Step 02 synced to `bd85b12` and the practice line completed for all fifteen questions
+**Current step:** Step 02 — **Gate 7 done, fork synced, documentation complete.** Local `main` fast-forwarded to `bd85b12`, the fork's merge of the bootcamp's updates (12 commits, 38 bootcamp-owned files); all 14 Step 02 deliverables kept their recorded hashes. `NOTES.md` now records all 15 practice answers, labelled as completed after reviewing the answer key with AI assistance (not a blind attempt), and ends with the three Reflection answers. `claude.png` / `chatgpt.png` verified; production KV empty. **Ready for Gate 8**
+**Next task:** Gate 8 for Step 02 — the learner reviews the diff in GitHub Desktop, commits, tags `step-02-done`, pushes and submits the form. Needs the learner's go
 
 ## Snapshot
 
@@ -14,17 +14,30 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `e95308c` "Create NOTES.md" (both the same) |
-| Tag | `step-00-done` (annotated) → commit `e95308c`, pushed to `origin` |
+| HEAD / `origin/main` | `bd85b12` "Merge branch 'panaversity:main' into main" (both the same; fork synced 2026-12-10, 12 commits ahead of the Step 01 state) |
+| Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704` (both pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
-| Wrangler | 4.172.0, local devDependency at the repo root (readiness check only) and in `step-01-hello-world/` |
+| Wrangler | 4.172.0, local devDependency in each step folder (and at the repo root for the readiness check only) |
 | Root `package.json` / `package-lock.json` | Intentionally **not** committed |
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
+| Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64` (unchanged, the only KV namespace); tools `list_notes`, `get_note`, `create_note`, `delete_note`; **39/39 tests pass**, typecheck exit 0; live `tools/list` and a read-only `list_notes` verified; **tested in Claude and ChatGPT 2026-12-09** (`claude.png` 1019 × 910 / 106,833 bytes; `chatgpt.png` 776 × 932 / 65,672 bytes), production KV empty |
 
-Working tree: `HEAD` is still `e95308c` (untouched). Untracked: the two root Wrangler
-files, `MY-PROGRESS.md`, and the Step 01 Gate 1 files (`package.json`,
-`package-lock.json`, `tsconfig.json`, `wrangler.jsonc`, generated
-`worker-configuration.d.ts`). Nothing in Step 01 is committed yet, by design.
+Working tree: `HEAD` = `origin/main` = `bd85b12`; Step 01 is committed, tagged
+`step-01-done` and pushed, and on 2026-12-10 local `main` was fast-forwarded to the fork's
+merge of the bootcamp's updates (`git merge --ff-only origin/main`, 12 commits, 38
+bootcamp-owned files). Untracked at the repo root: `package.json`
+and `package-lock.json` (readiness-check Wrangler) — never stage them. The Step 02 scaffold
+(`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`,
+`src/index.ts`, `test/mcp.spec.ts`, generated `worker-configuration.d.ts`) is new and
+uncommitted; since Gate 2, `wrangler.jsonc` also carries the `NOTES` binding, since
+Gate 3 the folder also holds `TOOL-DESIGN-COMPARISON.md` and `examples/bad-note-tool.ts`
+(outside `src/`, never imported, never bundled), since Gate 4 `test/mcp.spec.ts`
+covers the four notes tools (39 tests, isolated Miniflare KV), and since Gate 5 the local
+run created `.wrangler/state/v3` (gitignored, local-only KV; never commit it), since
+Gate 7 the folder also holds `NOTES.md` (verified facts; all fifteen practice answers and the
+three Reflection answers are filled in) and the two client screenshots `claude.png` and
+`chatgpt.png`. `MY-PROGRESS.md` is tracked, and these edits are its only changes so far in
+Step 02.
 
 ## Step 00 — readiness check (complete)
 
@@ -59,8 +72,67 @@ Cloudflare Workers.
 - **Step 01 answers:** `get_time` defaults to `Asia/Karachi` with an optional IANA timezone;
   every tool returns a short text summary plus `structuredContent`; tools are exactly
   `greet` and `get_time`; local development first, deployment and client testing later.
-- **Cloudflare account not yet checked** — no `wrangler login` and no deploy until the
-  learner confirms the free account and `workers.dev` subdomain.
+- **Cloudflare account confirmed (Step 01, 2026-12-09):** account
+  `Dabros031@gmail.com's Account` (`e5a0d4953ff93761549d8ebb5ed339f1`), subdomain
+  `dabros031`, Worker published at `learn-mcp-step-01.dabros031.workers.dev`.
+- **Step 02 design decisions (learner-approved before Gate 1):** KV namespace
+  `learn-mcp-step-02-notes`; `list_notes` stores `{ title, createdAt }` as KV metadata and
+  paginates with a cursor; the deliberately bad tool lives in `examples/bad-note-tool.ts`
+  with a `TOOL-DESIGN-COMPARISON.md` write-up; tools are exactly `list_notes`, `get_note`,
+  `create_note`, `delete_note`, replacing `greet` and `get_time`.
+- **Step 02 binding access (Gate 3, verified against `agents@0.35.1`):** the stateless
+  handler ignores its `env` argument (`(request, _env, ctx)`), so the factory cannot receive
+  bindings. Tools read `env.NOTES` through the supported
+  `import { env } from "cloudflare:workers"` export, while `createMcpHandler` stays at
+  module level as `AGENTS.md` requires. Do not "fix" this by creating the handler per
+  request.
+- **Step 02 note contract (Gate 3, refined in Gate 4):** key `note:<uuid>`, value is the
+  full JSON note `{ id, title, content, createdAt }`, metadata is `{ title, createdAt }`;
+  IDs come from `crypto.randomUUID()` and inputs use `z.uuid()`; title 1–200 chars,
+  content 1–10,000, page size 1–50 with default 20, and `nextCursor` is a versioned
+  `v1:` token wrapping KV's opaque cursor. KV lists keys lexicographically, so pages are
+  not newest-first; real ordering belongs in Postgres (Step 5). Notes are global until
+  Step 4 adds authentication.
+- **Step 02 error contract (Gate 3):** handlers return `isError: true` with the missing ID
+  and a `list_notes` hint. Malformed input is rejected by SDK v2's `validateToolInput`,
+  and its `tools/call` catch turns *every* thrown error (including that validation error)
+  into `createToolError(...)` → `isError: true`, so clients never see an opaque protocol
+  failure. No handler throws on a normal mistake.
+- **Step 02 testing (Gate 4):** `test/mcp.spec.ts` runs in workerd through the Cloudflare
+  Vitest plugin, calls `exports.default.fetch()` so the module-level handler and the
+  `cloudflare:workers` `env` import are the real ones, and uses the local Miniflare KV for
+  the `NOTES` binding. `beforeEach` clears that namespace; the live Cloudflare namespace is
+  never touched. 39 tests, all passing.
+- **Strict inputs (Gate 4):** the four input schemas use `z.strictObject(...)`, so the
+  runtime rejects unknown fields to match the advertised `additionalProperties: false`
+  (plain `z.object` strips them silently). This is a strengthening, not a test workaround.
+- **Cursor honesty (Gate 4):** Miniflare decodes a forged KV cursor into garbage instead of
+  throwing, while production usually rejects it. The server therefore wraps KV's cursor in
+  a `v1:` token and returns `isError` for any token it did not issue (including `v1:` with
+  nothing after it), so the invalid-cursor contract holds in every runtime.
+- **Step 02 client testing (Gate 7 prep):** `NOTES.md` holds the verified facts only. The
+  five prompt-and-tool pairs are a *test plan*, not evidence: no client result, screenshot,
+  practice answer or Reflection line is filled in until the learner supplies it. Testing
+  `create_note` and `delete_note` needs a real production note, so the learner must approve
+  one create and one delete first.
+- **Local runtime (Gate 5):** `wrangler dev --port 8788 --local` printed
+  `env.NOTES (66c…) KV Namespace local`, so the dev session never reached the live
+  namespace. The lifecycle was driven by the official
+  `@modelcontextprotocol/client@2.4.0` (already a transitive dependency; nothing was
+  installed): empty list → create → list (summary only, no body) → get (full text) →
+  delete → `get_note` missing-note `isError`, plus an empty title and a non-UUID ID as
+  `isError`. The Local Explorer API showed namespace `NOTES` with 0 keys after the delete.
+- **Transport behaviour (Gate 5):** `GET /mcp` and `DELETE /mcp` return **405** with a
+  JSON-RPC `-32000 Method not allowed.` body; `OPTIONS /mcp` returns 200 with CORS headers.
+  This is the stateless handler's standard behaviour, not a bug.
+- **Deployment (Gate 6):** `npm.cmd run deploy` (`wrangler deploy`) published only
+  `learn-mcp-step-02` into the existing account, with the existing `NOTES` binding; no
+  resource, binding, dependency or config was created or changed. Deployment
+  `2026-12-09T22:22:53.358Z`, Version `ad9be017-1311-4225-ac83-63efa70617c8`, URL
+  `https://learn-mcp-step-02.dabros031.workers.dev/mcp`. Live smoke checks were read-only:
+  `tools/list` returned the four tools, one `list_notes` read returned
+  `{notes: [], count: 0}`, and `GET /mcp` returned 405. No note was written to the live
+  namespace.
 
 ## Environment notes
 
@@ -81,23 +153,50 @@ Cloudflare Workers.
   original failure was `wrangler types` → `X [ERROR] write EOF` with `workerd.exe` exiting
   `0xC0000135` (DLL not found). Do not use the `--include-runtime false` workaround; it
   stays a non-fix.
-- **`compatibility_date` is `2026-12-09`**, but UTC was still `2026-12-08` when Gate 1 was
-  verified. `AGENTS.md` says to use today's date in UTC, and Cloudflare rejects a future
-  date. It becomes valid at 00:00 UTC, and `wrangler types` did not reject it; confirm
-  before the first deploy.
+- **`compatibility_date` resolved:** Step 01 shipped with `2026-12-08` (the UTC creation
+  day). Step 02 was created on **2026-12-09 UTC** and uses `2026-12-09`. UTC still said
+  2026-12-09 at Gate 1 even though the local clock showed 2026-12-10, so this is today's
+  UTC date, not a future one. Step 02 will hit Cloudflare's "future date" rejection again if
+  a later step is created while the local date is ahead of UTC — always check
+  `(Get-Date).ToUniversalTime()` first.
 - Step 00 check 7 is only "Partly": OpenCode permissions are not set to ask before edits and
   commands, and there is no recorded refusal of `git push` / `wrangler deploy`.
 - The two root Wrangler files show in every GitHub Desktop commit screen. Never stage them;
   delete only if the learner approves.
-- Step 01 will need screenshots `claude.png` and `chatgpt.png` in its folder, so the free
-  claude.ai and ChatGPT plans must accept a custom connector.
+- **Step 02 KV namespace is live in the account:** `learn-mcp-step-02-notes` →
+  `66c035b09e0049b1ad5fce9e974fac64`, bound as `NOTES`. Do not delete or recreate it while
+  Step 02 is being graded: deleting it loses the notes and changes the ID in `wrangler.jsonc`.
+  Step 03 will need its **own** namespace (`learn-mcp-step-03-notes`), never this one.
+- **Step 02 tests (Gate 4):** 39 tests in `test/mcp.spec.ts`, all passing inside workerd
+  with the local Miniflare KV. They cover the four tools, the protocol surface, schema
+  validation and the error paths, and never touch the live Cloudflare namespace. Re-run
+  `npm.cmd test` after any source change before committing.
+- **Local KV state lives in `step-02-tool-design/.wrangler/state/v3`:** created by Gate 5's
+  `wrangler dev --local`, gitignored, and empty of notes after the lifecycle delete. It is
+  separate from the live namespace and from the Vitest/Miniflare storage. Never stage it.
+- **MCP Inspector was not used literally:** the official MCP client package is already
+  installed and speaks the same Streamable HTTP protocol, so Gate 5 used it instead of
+  downloading `@modelcontextprotocol/inspector` via `npx` (which would have installed
+  packages without approval). The client exercised the real `/mcp` endpoint.
+- **Step 02 is live:** `https://learn-mcp-step-02.dabros031.workers.dev/mcp`, Version
+  `ad9be017-1311-4225-ac83-63efa70617c8` (2026-12-09 22:22:53 UTC). The production KV
+  namespace was read once (`list_notes`, empty) and never written during Gate 6. Do not
+  create test notes there casually; real client testing belongs to Gate 7, and any write
+  should be a deliberate, approved test note.
+- **`examples/` is outside `tsconfig.json`:** `examples/bad-note-tool.ts` is deliberately
+  not typechecked by `npm run typecheck` and never imported, so Wrangler never bundles it.
+  It was separately checked with `tsc --ignoreConfig` and `node --check` (both exit 0).
+  Do not add `examples/` to the `include` list.
+- **Custom connectors work on the free plans (proven in Step 01):** the Step 01 `claude.png`
+  and `chatgpt.png` were captured through a custom connector, so Step 02 does not need a paid
+  plan; it needs its own new screenshots in `step-02-tool-design/`.
 
 ## Next tasks
 
 1. ~~Confirm Step 00 final status against its submission checklist.~~ Done: NOTES committed,
    tagged and pushed; check 7 the only partial.
-2. **Step 01: Hello World** (in progress — Gates 1–6B passed; deployed; client evidence
-   verified. Remaining: my Reflection, commit, tag, push, form).
+2. **Step 01: Hello World** (complete — Gates 1–7 passed; deployed; client evidence verified;
+   committed `b23f704`, tagged `step-01-done`, pushed, fork synced).
    - ~~Prompt 1: plan first (handler at module level, factory per request, SDK v2).~~ Done.
    - ~~Prompt 2: scaffold~~ Done (Gate 2): module-level handler, per-request factory,
      `/mcp` route, object `fetch` export.
@@ -113,11 +212,347 @@ Cloudflare Workers.
    - ~~Prompt 7: custom connector in Claude, custom MCP server in ChatGPT~~ Done (Gate 7):
      evidence in `claude.png` and `chatgpt.png` verified against the live server's exact
      tool titles and structured fields; documented in `NOTES.md`.
-   - **Prompt 8 (next):** review + `NOTES.md`; the learner commits, tags `step-01-done`,
-     pushes and submits the form. Does not start until the learner says go.
+   - ~~Prompt 8: review + `NOTES.md`; commit, tag `step-01-done`, push~~ Done: commit
+     `b23f704`, tag `step-01-done`, `origin/main` at `b23f704`, fork synced.
+3. **Step 02: Tool Design** (Gates 1–6 passed 2026-12-09; Gates 7–8 pending).
+   - ~~Gate 1: copy the Step 01 scaffold into `step-02-tool-design/`, rename to
+     `learn-mcp-step-02`, `compatibility_date` `2026-12-09`, install, typecheck~~ Done:
+     7 files copied + `worker-configuration.d.ts` generated, 194 packages, typecheck exit 0,
+     all 8 pins exact.
+   - ~~Gate 2: create the KV namespace `learn-mcp-step-02-notes` and add the `NOTES`
+     binding~~ Done (2026-12-09 21:45 UTC): namespace ID
+     `66c035b09e0049b1ad5fce9e974fac64`, binding `NOTES` in `wrangler.jsonc`,
+     `Env.NOTES: KVNamespace`, typecheck exit 0.
+   - ~~Gate 3: replace `greet`/`get_time` with `list_notes`, `get_note`, `create_note`,
+     `delete_note` (KV metadata + cursor pagination), plus the design review,
+     `examples/bad-note-tool.ts` and `TOOL-DESIGN-COMPARISON.md`~~ Done (2026-12-09
+     21:58 UTC): exactly four tools, output schemas + structured content + text summaries,
+     annotations (`readOnlyHint` on the reads, `destructiveHint` on delete), `isError`
+     recovery, `env.NOTES` from `cloudflare:workers`, typecheck exit 0.
+   - ~~Gate 4: replace `test/mcp.spec.ts` with tests for the four notes tools and run the
+     suite~~ Done (2026-12-09 22:08 UTC): 39 tests, `npm test` 39/39 pass, typecheck exit 0;
+     strict input objects and a versioned cursor token added.
+   - ~~Gate 5: run `wrangler dev` locally (port 8788) and verify all four tools~~ Done
+     (2026-12-09 22:17 UTC): `wrangler dev --local` served `http://127.0.0.1:8788/mcp`
+     with the `NOTES` binding in **local** mode; the official MCP client passed the full
+     lifecycle, invalid inputs returned `isError`, and `GET /mcp` returned 405. Local KV
+     held 0 keys after the delete; live KV untouched.
+   - ~~Gate 6: deploy with `wrangler deploy`~~ Done (2026-12-09 22:22:53 UTC): live at
+     `https://learn-mcp-step-02.dabros031.workers.dev/mcp`, Version
+     `ad9be017-1311-4225-ac83-63efa70617c8`, existing `NOTES` binding attached; read-only
+     live smoke checks passed; no production writes.
+   - ~~Gate 7: test tool selection in Claude and ChatGPT, capture `claude.png` and
+     `chatgpt.png`~~ Done (evidence verified 2026-12-09 23:21 UTC): both PNGs exist in the
+     folder and are valid (`claude.png` 1019 × 910 / 106,833 bytes; `chatgpt.png`
+     776 × 932 / 65,672 bytes); Claude shows `create_note` + `delete_note` chosen, ChatGPT
+     shows `get_note`; live `list_notes` returned 0 notes, so production is clean.
+   - **Gate 8 (next, needs the learner's go):** review the diff, commit, tag `step-02-done`,
+     push and submit the form. (All fifteen practice answers and the three Reflection answers
+     are now written and formatted.)
 
 ## Session log (newest first, never delete)
 
+- **2026-12-10 08:18 UTC — Step 02 fork synced, then the practice line completed for all 15 questions.**
+  1. After the learner used GitHub's **Update branch**, `git fetch origin` moved
+     `origin/main` from `b23f704` to `bd85b12` (the learner's merge of the bootcamp's
+     updates; 12 commits, 38 bootcamp-owned files). The 14 Step 02 deliverables were hashed
+     before and after: all identical. `git merge --ff-only origin/main` fast-forwarded local
+     `main`; no merge commit, no rebase, no stash, no file edited by the fast-forward.
+  2. The updated `step-02-tool-design/README.md` now has **15** practice questions. Answers
+     1 to 10 were kept exactly as written; 11 to 15 were added from the reviewed key
+     (`11 A, 12 C, 13 D, 14 C, 15 B`). The answer line now reads:
+     `Practice: 1 B, 2 A, 3 C, 4 D, 5 A, 6 B, 7 D, 8 A, 9 C, 10 D, 11 A, 12 C, 13 D, 14 C, 15 B`.
+  3. The label above it was updated to say all fifteen were completed after reviewing the
+     answer key with AI assistance (and after the sync brought the fifteen-question set),
+     so they are **not** a blind attempt. This follows the learner's explicit instruction;
+     the README's practice note asks for a blind attempt, so the record stays honest.
+  4. `HEAD` = `origin/main` = `bd85b12`. No other file was changed; nothing was staged,
+     committed, tagged, pushed, deployed or submitted. Gate 8 not started.
+- **2026-12-10 07:44 UTC — Step 02 documentation corrected (`NOTES.md` and this file).**
+  Applied only the six requested documentation changes. No code, config, test, screenshot,
+  protected file or Cloudflare resource was touched; nothing was committed or deployed.
+  1. Removed the leftover `> Practice: *(to be completed by m.Aneeq ahmed)*` placeholder.
+  2. Kept the answer line `Practice: 1 B, 2 A, 3 C, 4 D, 5 A, 6 B, 7 D, 8 A, 9 C, 10 D` and
+     relabelled it honestly: it was completed after the answer key was opened with AI
+     assistance, so it is **not** a blind attempt. The old "written before opening the answer
+     key" sentence is gone.
+  3. Removed the stale "To be completed in my own words" blockquote.
+  4. Fixed the three Reflection headings from `**What I learned:*` to `**What I learned:**`;
+     the learner's wording is unchanged.
+  5. Moved `- **Live /mcp URL:** …` to line 1, before the title, so README line 241
+     ("NOTES.md starts with this step's live /mcp URL") holds literally.
+  6. Updated this file's header, working-tree note and Gate 8 bullet to say Practice and
+     Reflection are filled in.
+  `HEAD` = `origin/main` = `b23f704`; Gate 8 not started.
+- **2026-12-09 23:21 UTC — Step 02 Gate 7 evidence verified (both screenshots valid).**
+  Re-read `AGENTS.md` (students and submissions, line 255), `MY-PROGRESS.md` and the step
+  README (submission checklist, lines 230–244) before updating anything.
+  **Files verified read-only, not modified or renamed:**
+  - `step-02-tool-design/claude.png` — 106,833 bytes (104.3 KiB), PNG signature valid,
+    IHDR 1019 × 910, 8-bit RGBA, single frame; written 2026-12-10 04:19:25 local
+    (2026-12-09 23:19:25 UTC).
+  - `step-02-tool-design/chatgpt.png` — 65,672 bytes (64.1 KiB), PNG signature valid,
+    IHDR 776 × 932, 8-bit RGBA; written 2026-12-10 04:18:08 local (23:18:08 UTC).
+  An earlier naive header read reported 251 × 142 and 8 × 164; that was a **parsing bug**
+  (the chunk walk confirms the real IHDR values), not a problem with the files.
+  **What the images actually show (viewed, not assumed):** `claude.png` is a Claude session
+  with connector `Dabros031 MCP`: the model calls create ("Created Dabros031 MCP note", note
+  "Step 02 Client Verification", ID `216a8ee6-…`, created 2026-12-09T23:00:01.560Z) and then
+  delete ("Deleted Dabros031 MCP note") for that ID. `chatgpt.png` is a ChatGPT session with
+  connector `Dabros031 MCP – Step 02`: the model opens note `284ac8e4-…` ("Step 02 ChatGPT
+  Verification") and names the `get_note` tool, with full title, content, ID and creation
+  date. Both satisfy the README's standard: the model choosing the right notes tool in each
+  client.
+  **Production KV:** a read-only `list_notes` returned `{notes: [], count: 0}`, so both test
+  notes were removed after the screenshots. `chatgpt.png` says its note "remains saved"; that
+  line was stale by the time of this check. No note was created or deleted here.
+  **Documentation updated:** `NOTES.md` client-results section replaced with this evidence and
+  its honest limitations; `MY-PROGRESS.md` header, snapshot row, working tree, next tasks and
+  this entry. Practice answers and Reflection stay blank for the learner.
+  **README gaps that remain, by design:** the five-prompt run I planned was not the run used;
+  `chatgpt.png` shows `get_note` only (its `create_note` appears in the model's summary, not a
+  tool card); the Claude delete card is collapsed; no image shows the connector URL, which the
+  README does not require.
+  No commit, tag, push, deploy or Step 03 work. `HEAD` = `origin/main` = `b23f704`.
+- **2026-12-09 22:33 UTC — Step 02 Gate 7 prepared (client testing not yet done, by design).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and the full step README. **README requirements
+  found:** prompt 7 asks for a deploy plus **five realistic, user-worded prompts** that check
+  the model picks the right notes tool, with no tool named, and for advice on which words to
+  change if a tool is never picked; testing targets are claude.ai/Claude Desktop (primary)
+  and ChatGPT (custom MCP server); the submission checklist requires it works in both, a
+  `claude.png` and `chatgpt.png` showing the model choosing the right notes tool, a `NOTES.md`
+  that **starts with the live `/mcp` URL**, a three-line **Reflection** at its end in the
+  learner's own words, the `step-02-done` tag and the form.
+  **Verified in this gate:** live `tools/list` at
+  `https://learn-mcp-step-02.dabros031.workers.dev/mcp` returned exactly `list_notes`,
+  `get_note`, `create_note`, `delete_note` with the expected input/output schemas and
+  annotations (read-only, no note created or deleted). Git status, protected files (step
+  README hash still `D08288CD…`), Step 01 and pins all unchanged; `HEAD` = `origin/main` =
+  `b23f704`.
+  **Created:** `step-02-tool-design/NOTES.md` — live URL first, deploy facts, the four tool
+  contracts, design choices, the bad-vs-good note, tests, live checks, the five-prompt client
+  evidence table, a practice-answer placeholder, commands, limitations, and **blank**
+  Reflection lines. No client result is claimed.
+  **Blocked, honestly:** I cannot sign in to Claude or ChatGPT, cannot capture screenshots on
+  the learner's behalf, and did not write to production KV. Client testing needs the learner's
+  accounts and one approved production note (one create, one delete) before any write.
+  Gate 8 (commit, tag, form) not started.
+- **2026-12-09 22:24 UTC — Step 02 Gate 6 PASSED (deployed `learn-mcp-step-02`).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and the full step README. **README requirements
+  found:** prompt 7 says "Deploy, then give me five realistic prompts…"; the submission
+  checklist requires the server deployed to the learner's own Cloudflare account with a
+  working `/mcp` URL; `AGENTS.md` says deploy only when asked, run `npm run deploy`
+  (= `wrangler deploy`) inside the step folder, and each step deploys as
+  `learn-mcp-step-NN`. No conflict with the guardrails; client testing, screenshots,
+  `NOTES.md`, tag and form stay for Gates 7–8.
+  **Preflight:** `wrangler.jsonc` still `name: learn-mcp-step-02`, `main: src/index.ts`,
+  `compatibility_date: 2026-12-09`, `NOTES` → `66c035b09e0049b1ad5fce9e974fac64`;
+  `npx.cmd wrangler whoami` matched the expected existing account; no source/test/config
+  file changed since Gate 5's 22:17 UTC run (mtimes checked), so 39/39 tests and typecheck
+  exit 0 still stand; protected files and pins unchanged.
+  **Deploy:** `npm.cmd run deploy` → `wrangler deploy`, exit 0. Output: upload 1241.36 KiB
+  (gzip 214.81 KiB), startup 85 ms, `env.NOTES (66c…) KV Namespace` attached,
+  `https://learn-mcp-step-02.dabros031.workers.dev`, `Current Version ID:
+  ad9be017-1311-4225-ac83-63efa70617c8`. `wrangler deployments list` recorded
+  `2026-12-09T22:22:53.358Z`, 100% on that version. Only the usual "update available
+  4.172.1" notice; no errors.
+  **Live smoke checks (read-only):** official MCP client `tools/list` returned exactly
+  `list_notes`, `get_note`, `create_note`, `delete_note` with the expected annotations;
+  one `list_notes` read returned `{notes: [], count: 0}` (so the `NOTES` binding responds);
+  `GET /mcp` returned 405 with the JSON-RPC `Method not allowed.` body. No `create_note`
+  or `delete_note` was called, so production KV received no write and no test note.
+  **Not done, by instruction:** no Step 01/other Worker deploy, no resource or binding
+  change, no dependency/config change, no client tests or screenshots, no commit/tag/push.
+  Git status still shows only `M MY-PROGRESS.md` plus the untracked Step 02 files and the
+  two untracked root Wrangler files; `HEAD` = `origin/main` = `b23f704`. Gate 7 not started.
+- **2026-12-09 22:17 UTC — Step 02 Gate 5 PASSED (local Worker + official MCP client).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and the step README, then inspected `src/index.ts`,
+  `wrangler.jsonc` and the Gate 4 suite. Started the Worker with
+  `wrangler dev --port 8788 --local --ip 127.0.0.1`; Wrangler reported
+  `env.NOTES (66c035b09e0049b1ad5fce9e974fac64) KV Namespace local` and
+  `Ready on http://127.0.0.1:8788`, so the session had no remote binding.
+  **Transport checks:** `GET /mcp` → `HTTP/1.1 405` with
+  `{"jsonrpc":"2.0","error":{"code":-32000,"message":"Method not allowed."},"id":null}`;
+  `DELETE /mcp` → 405; `OPTIONS /mcp` → 200 with CORS headers.
+  **Lifecycle through the official `@modelcontextprotocol/client@2.4.0`** (a transitive
+  dependency already on disk; nothing installed): `tools/list` returned exactly
+  `list_notes`, `get_note`, `create_note`, `delete_note` with the expected titles,
+  schemas and annotations (reads `readOnlyHint: true`, delete `destructiveHint: true`),
+  and no `greet`/`get_time`; empty `list_notes` returned `{notes: [], count: 0}`;
+  `create_note` returned the full note; `list_notes` showed only `id`/`title`/`createdAt`
+  and no body; `get_note` returned the full content; `delete_note` returned
+  `{deleted: true, id, title}`; a second `get_note` returned `isError: true` with
+  `No note has ID "…". Use list_notes…`; an empty title and a non-UUID ID both returned
+  `isError: true` with `Input validation error: Invalid arguments for tool …`.
+  The script printed `ALL_GATE5_LIFECYCLE_CHECKS_PASSED`.
+  **Local-only proof:** the Local Explorer API listed only namespace `NOTES` (`66c…`) and
+  **0 keys** after the delete; `.wrangler/state/v3` (gitignored) is the only new on-disk
+  state. The dev server was stopped with `taskkill /T /F`; port 8788 is free and no
+  `node`/`workerd` processes remain.
+  **Re-ran:** `npm.cmd test` → `39 passed (39)`, exit 0; `npm.cmd run typecheck` → exit 0.
+  **Pins unchanged and exact** (`@cloudflare/vitest-plugin@1.11.1`,
+  `@modelcontextprotocol/server@2.4.0`, `@types/node@26.6.11`, `agents@0.35.1`,
+  `typescript@7.0.2`, `vitest@5.1.2`, `wrangler@4.172.0`, `zod@4.6.7`); `package.json`
+  diff vs Step 01 is still only the `name` line. Protected files unchanged
+  (`git diff HEAD` empty; step README SHA-256 `D08288CD…`). **Not done, by instruction:**
+  no deploy or Cloudflare write, no live KV access, no client tests/screenshots, no
+  commit/tag/push. Gate 6 not started.
+- **2026-12-09 22:08 UTC — Step 02 Gate 4 PASSED (39 tests, all green).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and the step README, then inspected `src/index.ts`,
+  the copied Step 01 harness, `vitest.config.ts` and the pins. **KV in tests:** the plugin
+  runs the Worker in workerd with the local Miniflare KV for the `NOTES` binding; the test
+  file imports `env` from `cloudflare:workers` (the same export production uses) and
+  clears every key in `beforeEach`, so the live namespace is never read or written.
+  **`test/mcp.spec.ts` rewritten** (195 lines → 679) with 39 tests: protocol surface
+  (exactly four names, no `greet`/`get_time`, object input/output schemas, exact required
+  fields and limits, annotations, `tools/call` validation errors as `isError`), `list_notes`
+  (empty, summaries without bodies, default limit 20, limits 1/50, four rejected limits,
+  cursor paging without duplicates, invalid/empty cursor), `create_note` (structured
+  success, full value + `{title, createdAt}` metadata only, trimming, ten invalid inputs,
+  ten parallel creates with unique IDs), `get_note` (full note, missing ID, invalid UUID)
+  and `delete_note` (delete, gone from `get`/`list`, never-there, already-deleted, invalid
+  UUID). The reusable JSON-RPC/SSE/Host-header harness is kept and extended with typed
+  result/schema shapes, tool helpers and seeding.
+  **Two genuine fixes found by the tests (`src/index.ts` only):**
+  (1) plain `z.object` *strips* unknown keys while the advertised JSON Schema says
+  `additionalProperties: false`; the four input schemas now use `z.strictObject(...)`, so
+  runtime validation matches the advertisement (strengthening, not a workaround);
+  (2) Miniflare decodes a forged KV cursor into garbage instead of throwing (production
+  usually rejects it), so `list_notes` now wraps KV's cursor in a `v1:` token and returns
+  `isError` for any token it did not issue, including a bare `v1:`. The comparison doc's
+  cursor sentence was updated to match.
+  **Results:** `npm.cmd test` → `Test Files 1 passed (1)`, `Tests 39 passed (39)`, exit 0.
+  First run was 38/39: the extra-field case failed because of the strip/`additionalProperties`
+  mismatch above; after `z.strictObject` the full suite passed. `npm.cmd run typecheck`
+  (`wrangler types && tsc`) → exit 0 both before and after the fixes, `Env.NOTES:
+  KVNamespace`.
+  **Pins unchanged and exact** (`npm.cmd ls --depth=0`): `@cloudflare/vitest-plugin@1.11.1`,
+  `@modelcontextprotocol/server@2.4.0`, `@types/node@26.6.11`, `agents@0.35.1`,
+  `typescript@7.0.2`, `vitest@5.1.2`, `wrangler@4.172.0`, `zod@4.6.7`; no install run,
+  `package.json` diff vs Step 01 is still the `name` line only.
+  **Not done, by instruction:** no deploy or Cloudflare resource change, no client test or
+  screenshots, no commit/tag/push. Protected files unchanged (`git diff HEAD` empty;
+  `step-02-tool-design/README.md` SHA-256 `D08288CD…`). `git status`: `M MY-PROGRESS.md`,
+  the two untracked root Wrangler files, and the untracked Step 02 folder. No `.wrangler/`
+  directory was created. Gate 5 not started.
+- **2026-12-09 21:58 UTC — Step 02 Gate 3 PASSED (four notes tools + bad example + comparison).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and `step-02-tool-design/README.md`, then inspected
+  `src/index.ts`, `wrangler.jsonc`, the `NOTES` binding, `tsconfig.json`, `vitest.config.ts`
+  and the installed pins. **No README requirement conflicts with the approved plan**; the
+  only nuance is that input validation is enforced by SDK v2 rather than by hand, and the SDK
+  returns it as an `isError` tool result (see below), which meets the README's
+  "recoverable, not thrown" intent.
+  **Binding access (the key design problem):** `createMcpHandler` from `agents@0.35.1`
+  ignores its `env` argument — verified in `node_modules/agents/dist/handler-stateless-
+  B5hU3dxK.js`: `const callable = (request, _env, ctx) => serve(request, void 0, ctx)`. The
+  factory only receives `{ era, authInfo, requestInfo }`, so it cannot carry `env`. The
+  supported route is `import { env } from "cloudflare:workers"`, declared in the generated
+  `worker-configuration.d.ts` as `export const env: Cloudflare.Env`, with `env.NOTES:
+  KVNamespace`. The handler therefore stays at module level, as `AGENTS.md` requires, and
+  tools read `env.NOTES` when they run.
+  **`src/index.ts` rewritten** (Step 01's `greet`/`get_time` removed; zero leftovers) with
+  exactly four tools. Key `note:<uuid>`, value = full JSON note
+  `{ id, title, content, createdAt }`, metadata = `{ title, createdAt }`. IDs from
+  `crypto.randomUUID()`; `get_note`/`delete_note` take `z.uuid()`; title 1–200, content
+  1–10,000; `list_notes` takes `limit` 1–50 default 20 and an opaque optional `cursor`,
+  reads KV metadata only, and returns `nextCursor` only when KV says another page exists.
+  All four have `outputSchema` + `structuredContent` + a short text summary. Annotations:
+  `list_notes`/`get_note` `readOnlyHint: true`; `create_note` `destructiveHint: false`;
+  `delete_note` `destructiveHint: true`, `idempotentHint: true`. Missing IDs return
+  `isError: true` with "No note has ID …" plus the `list_notes` hint; storage failures
+  return a generic retry message.
+  **Error-path fact checked in the SDK:** `validateToolInput` throws a `ProtocolError`, but
+  the `tools/call` catch calls `createToolError(...)`, which returns `{ content, isError:
+  true }`. So schema violations reach the client as recoverable tool errors, not opaque
+  JSON-RPC failures; no manual duplicate validation was added.
+  **New files:** `examples/bad-note-tool.ts` (vague `notes` tool, free-form `action`,
+  everything optional, no description/output/annotations, module-level `Map`, throws
+  `ERR_404`, dumps every note) and `TOOL-DESIGN-COMPARISON.md` (flaw table, the four good
+  contracts, the seven design lessons, a task-design checklist and known limits). The bad
+  example is outside `src/` and outside `tsconfig.json`, and is not referenced by any file,
+  so Wrangler never bundles it; a scan of `src/`, `wrangler.jsonc` and
+  `package.json` found no `bad-note` or `examples/` reference.
+  **Verification:** `npm.cmd run typecheck` (`wrangler types && tsc`) → exit 0, `Env.NOTES:
+  KVNamespace` regenerated. The example was checked separately with `node --check` (exit 0)
+  and `tsc --ignoreConfig --noEmit --strict ...` (exit 0), because the main tsconfig
+  deliberately excludes it. Pins unchanged and exact: `@cloudflare/vitest-plugin@1.11.1`,
+  `@modelcontextprotocol/server@2.4.0`, `@types/node@26.6.11`, `agents@0.35.1`,
+  `typescript@7.0.2`, `vitest@5.1.2`, `wrangler@4.172.0`, `zod@4.6.7`; `package.json` diff
+  vs Step 01 is still the `name` line only.
+  **Not done, by instruction:** no test run (the existing suite still targets
+  `greet`/`get_time`; Gate 4 replaces it), no dev server, no Inspector, no deploy or
+  `deploy --dry-run`, no Cloudflare write, no KV change, no client test and no screenshots,
+  no commit/tag/push. Protected files unchanged (`git diff HEAD` empty for `AGENTS.md`,
+  `CLAUDE.md`, root `README.md`, `SUBMITTING.md`, `.claude/`, both step READMEs;
+  `step-02-tool-design/README.md` SHA-256 still `D08288CD…`). `git status`: `M
+  MY-PROGRESS.md`, the two untracked root Wrangler files, and the untracked Step 02 folder
+  (now also `TOOL-DESIGN-COMPARISON.md` and `examples/`). Gate 4 not started.
+
+- **2026-12-09 21:45 UTC — Step 02 Gate 2 PASSED (KV namespace created and bound).**
+  Re-read `AGENTS.md` and `MY-PROGRESS.md`, then inspected `wrangler.jsonc`, `git status` and
+  Wrangler auth. **Auth:** OAuth token, `dabros031@gmail.com`, single account
+  `Dabros031@gmail.com's Account` (`e5a0d4953ff93761549d8ebb5ed339f1`) — matches the
+  approved account, so the write was allowed.
+  **Pre-create check (read-only):** `wrangler kv namespace list` → `[]`, so the exact
+  namespace `learn-mcp-step-02-notes` did **not** exist; no second namespace risk.
+  **Created:** `npx.cmd --no-install wrangler kv namespace create learn-mcp-step-02-notes`
+  from inside `step-02-tool-design/` → exit 0, `🌀 Creating namespace with title
+  "learn-mcp-step-02-notes"`, `✨ Success!`. Cloudflare returned ID
+  **`66c035b09e0049b1ad5fce9e974fac64`**. Wrangler's suggested snippet used the auto-derived
+  binding `learn_mcp_step_02_notes` and offered to write the config; in the non-interactive
+  context it answered **"no"**, so nothing was written automatically. No preview namespace
+  was created (`--preview` not used and not required by the README).
+  **Config edit:** `step-02-tool-design/wrangler.jsonc` now has
+  `"kv_namespaces": [{ "binding": "NOTES", "id": "66c035b09e0049b1ad5fce9e974fac64" }]`,
+  i.e. the required `NOTES` binding name, not Wrangler's suggested one. Nothing else changed.
+  **Typecheck:** `npm.cmd run typecheck` (`wrangler types && tsc`) → exit 0; generated
+  `interface __BaseEnv_Env { NOTES: KVNamespace; }`, so `Env.NOTES` is typed as
+  `KVNamespace` and `tsc` is silent.
+  **Post-create verification (read-only):** `wrangler kv namespace list` → exactly one
+  namespace, `title=learn-mcp-step-02-notes`, `id=66c035b09e0049b1ad5fce9e974fac64`;
+  title appears once (no duplicate); name+ID match asserted in PowerShell → `True`.
+  **Not done, by instruction:** no tools or source changed, no deploy or publish command and
+  no `deploy --dry-run` (deferred to Gate 6), no `wrangler login`, no commit, tag or push.
+  `git status` = `M MY-PROGRESS.md` + the two untracked root Wrangler files + the untracked
+  `step-02-tool-design/` files. Protected files unchanged (`git diff HEAD` empty for
+  `AGENTS.md`, `CLAUDE.md`, root `README.md`, `SUBMITTING.md`, `.claude/`, both step READMEs).
+  Gate 3 not started.
+- **2026-12-09 21:41 UTC — Step 02 Gate 1 PASSED (independent scaffold copy).**
+  Read `AGENTS.md` and `MY-PROGRESS.md` in full, then inspected `git status`, the Step 01
+  files and `step-02-tool-design/README.md`.
+  **Git state corrected in this file:** Step 01 is not pending — `HEAD` = `origin/main` =
+  `b23f704` "step-01: hello world MCP server", tags `step-00-done` (`e95308c`) and
+  `step-01-done` (`b23f704`) both exist and are pushed, so the fork is synced. The stale
+  header, snapshot rows, working-tree paragraph, `compatibility_date` watch-out and Next
+  tasks item were corrected; no session-log entry was deleted or rewritten.
+  **Copied** from `step-01-hello-world/` into `step-02-tool-design/` (following **Copying a
+  step**): `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`,
+  `wrangler.jsonc`, `src/index.ts`, `test/mcp.spec.ts`. **Not copied:** `README.md`
+  (bootcamp-owned; hash before and after `D08288CD…`, unchanged), `NOTES.md` (none exists),
+  `node_modules/`, `.wrangler/`, `dist/`, `.dev.vars`. `worker-configuration.d.ts` was
+  generated fresh by `wrangler types` (654,740 B) instead of copied.
+  **Renamed everywhere** (no `step-01`/`2026-12-08` left in any copied code or config):
+  `package.json` name, both `package-lock.json` name fields (the only lockfile diff vs
+  Step 01), `wrangler.jsonc` `name`, `SERVER_INFO.name` in `src/index.ts` and the test
+  `describe`. `tsconfig.json` and `vitest.config.ts` are byte-identical to Step 01.
+  **`compatibility_date`:** `2026-12-08` → **`2026-12-09`**, which is the current UTC date
+  (local clock 2026-12-10 is UTC+5).
+  **No cross-step import:** `step-02-tool-design/` is self-contained; nothing references
+  `step-01-hello-world`.
+  **Dependencies:** `npm.cmd install` inside `step-02-tool-design/` only → `added 194
+  packages, and audited 195 packages`, `found 0 vulnerabilities`, exit 0. The same three
+  install-script warnings as Step 01 (`core-js-pure`, `esbuild`, `workerd`) were left
+  unapproved, because the binaries were already present.
+  **Pins unchanged and exact** (`npm.cmd ls --depth=0`): `@cloudflare/vitest-plugin@1.11.1`,
+  `@modelcontextprotocol/server@2.4.0`, `@types/node@26.6.11`, `agents@0.35.1`,
+  `typescript@7.0.2`, `vitest@5.1.2`, `wrangler@4.172.0`, `zod@4.6.7`. No pin added, removed
+  or bumped.
+  **Typecheck:** `npm.cmd run typecheck` (`wrangler types && tsc`) → exit 0; generated `Env`
+  is empty, which is correct with no bindings yet.
+  **Not done, by instruction:** no KV namespace created, no `kv_namespaces` binding, no
+  `wrangler login`, no deploy or any Cloudflare write, no commit, tag or push, no Step 01
+  tests re-run. Gate 2 not started. `git status` shows `M MY-PROGRESS.md`, the two untracked
+  root Wrangler files, and the new untracked `step-02-tool-design/` files.
 - **2026-12-09 18:30 UTC — Step 01 Gate 7 client evidence verified; `NOTES.md` written.**
   Read `AGENTS.md` (Students and submissions) and `MY-PROGRESS.md`; did **not** re-run the
   tests, typecheck, deploy or live checks (already recorded above).
