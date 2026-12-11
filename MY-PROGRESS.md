@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-10 08:18 UTC — Step 02 synced to `bd85b12` and the practice line completed for all fifteen questions
-**Current step:** Step 02 — **Gate 7 done, fork synced, documentation complete.** Local `main` fast-forwarded to `bd85b12`, the fork's merge of the bootcamp's updates (12 commits, 38 bootcamp-owned files); all 14 Step 02 deliverables kept their recorded hashes. `NOTES.md` now records all 15 practice answers, labelled as completed after reviewing the answer key with AI assistance (not a blind attempt), and ends with the three Reflection answers. `claude.png` / `chatgpt.png` verified; production KV empty. **Ready for Gate 8**
-**Next task:** Gate 8 for Step 02 — the learner reviews the diff in GitHub Desktop, commits, tags `step-02-done`, pushes and submits the form. Needs the learner's go
+**Last updated:** 2026-12-11 22:25 UTC - Step 03 test note deleted, production KV empty (`count: 0`); commit/tag/push pending
+**Current step:** Step 03 - **built, deployed, live checks and client tests done; only the learner's commit, tag `step-03-done`, push and form remain.** Step 02 is committed (`99a653b`), tagged `step-02-done` and pushed. Step 03 added notes as `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications on top of the four notes tools. **63/63 tests pass**, typecheck exits 0, and the deployed server answers `tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`, `prompts/get` and `list_notes`.
+**Next task:** The learner reviews the diff in GitHub Desktop, commits, tags `step-03-done`, pushes and submits the form
 
 ## Snapshot
 
@@ -14,30 +14,25 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `bd85b12` "Merge branch 'panaversity:main' into main" (both the same; fork synced 2026-12-10, 12 commits ahead of the Step 01 state) |
-| Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704` (both pushed to `origin`) |
+| HEAD / `origin/main` | `99a653b` "step-02: add notes toolset with KV, tests and design comparison." (both the same) |
+| Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b` (all pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
 | Wrangler | 4.172.0, local devDependency in each step folder (and at the repo root for the readiness check only) |
 | Root `package.json` / `package-lock.json` | Intentionally **not** committed |
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
-| Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64` (unchanged, the only KV namespace); tools `list_notes`, `get_note`, `create_note`, `delete_note`; **39/39 tests pass**, typecheck exit 0; live `tools/list` and a read-only `list_notes` verified; **tested in Claude and ChatGPT 2026-12-09** (`claude.png` 1019 × 910 / 106,833 bytes; `chatgpt.png` 776 × 932 / 65,672 bytes), production KV empty |
+| Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64`; tools `list_notes`, `get_note`, `create_note`, `delete_note`; 39/39 tests, tested in Claude and ChatGPT 2026-12-09; production KV empty |
+| Step 03 (live) | `learn-mcp-step-03` → `https://learn-mcp-step-03.dabros031.workers.dev/mcp`; Version ID `25d9cbee-a858-435f-9647-f03e1cc4b83b`; deployed 2026-12-10 21:14:11 UTC; `compatibility_date` `2026-12-10`; KV binding `NOTES` → `learn-mcp-step-03-notes`, ID `fbec0e0724a04de3b3d9b137ac8f848c`; four tools plus `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications; **63/63 tests pass**, typecheck exit 0; live read-only checks passed; client screenshots in place; client-test note deleted 2026-12-11, so production KV is empty (`count: 0`) |
 
-Working tree: `HEAD` = `origin/main` = `bd85b12`; Step 01 is committed, tagged
-`step-01-done` and pushed, and on 2026-12-10 local `main` was fast-forwarded to the fork's
-merge of the bootcamp's updates (`git merge --ff-only origin/main`, 12 commits, 38
-bootcamp-owned files). Untracked at the repo root: `package.json`
-and `package-lock.json` (readiness-check Wrangler) — never stage them. The Step 02 scaffold
-(`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`,
-`src/index.ts`, `test/mcp.spec.ts`, generated `worker-configuration.d.ts`) is new and
-uncommitted; since Gate 2, `wrangler.jsonc` also carries the `NOTES` binding, since
-Gate 3 the folder also holds `TOOL-DESIGN-COMPARISON.md` and `examples/bad-note-tool.ts`
-(outside `src/`, never imported, never bundled), since Gate 4 `test/mcp.spec.ts`
-covers the four notes tools (39 tests, isolated Miniflare KV), and since Gate 5 the local
-run created `.wrangler/state/v3` (gitignored, local-only KV; never commit it), since
-Gate 7 the folder also holds `NOTES.md` (verified facts; all fifteen practice answers and the
-three Reflection answers are filled in) and the two client screenshots `claude.png` and
-`chatgpt.png`. `MY-PROGRESS.md` is tracked, and these edits are its only changes so far in
-Step 02.
+Working tree: `HEAD` = `origin/main` = `99a653b`; Step 01 and Step 02 are committed,
+tagged (`step-01-done`, `step-02-done`) and pushed. Untracked at the repo root:
+`package.json` and `package-lock.json` (readiness-check Wrangler) — never stage them. The
+Step 03 scaffold (`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`,
+`wrangler.jsonc`, `src/index.ts`, `test/mcp.spec.ts`, generated
+`worker-configuration.d.ts`, `NOTIFICATIONS-DEMO.md`, `NOTES.md`) is new and uncommitted.
+`wrangler.jsonc` carries Step 03's own `NOTES` binding
+(`learn-mcp-step-03-notes`, `fbec0e0724a04de3b3d9b137ac8f848c`). The folder also holds
+`.wrangler/state/v3` from `wrangler dev --local` (gitignored, local-only KV; never commit
+it). `MY-PROGRESS.md` is tracked, and these edits are its only changes so far in Step 03.
 
 ## Step 00 — readiness check (complete)
 
@@ -133,6 +128,24 @@ Cloudflare Workers.
   `tools/list` returned the four tools, one `list_notes` read returned
   `{notes: [], count: 0}`, and `GET /mcp` returned 405. No note was written to the live
   namespace.
+- **Step 03 primitives (learner-approved plan):** the four notes tools stay unchanged; each
+  note is also a resource at `note://{id}` with a `ResourceTemplate` whose `list` callback
+  walks every KV page; `resources/read` returns only the note body as `text/plain`; one
+  prompt, `summarize_notes`, takes an optional `tag`; `create_note` and `delete_note` call
+  `handler.notify.resourcesChanged()` only after a completed write.
+- **Step 03 notification honesty:** the test suite spies on
+  `handler.notify.resourcesChanged()` because the Workers runtime forbids reading one
+  request's response stream from another request. End-to-end delivery was proved separately
+  with a real `subscriptions/listen` stream against `wrangler dev --local`; both
+  `notifications/subscriptions/acknowledged` and `notifications/resources/list_changed`
+  arrived.
+- **Step 03 resources are read-only and tenant-blind for now:** no auth yet (step 4), so the
+  template proves the mechanism. When auth arrives, every `resources/read` must check
+  ownership and answer as if a foreign note does not exist; a URI is not a permission.
+- **Step 03 docs:** `NOTES.md` is written with verified facts, the tool/resource/prompt
+  mapping, why prompts are rarely used versus skills, the local check and the limitations.
+  Practice answers and the three Reflection lines are **left blank for the learner**;
+  `claude.png` / `chatgpt.png` are **not** created yet.
 
 ## Environment notes
 
@@ -154,11 +167,10 @@ Cloudflare Workers.
   `0xC0000135` (DLL not found). Do not use the `--include-runtime false` workaround; it
   stays a non-fix.
 - **`compatibility_date` resolved:** Step 01 shipped with `2026-12-08` (the UTC creation
-  day). Step 02 was created on **2026-12-09 UTC** and uses `2026-12-09`. UTC still said
-  2026-12-09 at Gate 1 even though the local clock showed 2026-12-10, so this is today's
-  UTC date, not a future one. Step 02 will hit Cloudflare's "future date" rejection again if
-  a later step is created while the local date is ahead of UTC — always check
-  `(Get-Date).ToUniversalTime()` first.
+  day). Step 02 uses `2026-12-09` and Step 03 uses `2026-12-10`, each the UTC day the step
+  was created. Local time in this timezone is UTC+5, so the local date is often one day
+  ahead: always check `(Get-Date).ToUniversalTime()` before creating a step, or Cloudflare
+  rejects the "future" date.
 - Step 00 check 7 is only "Partly": OpenCode permissions are not set to ask before edits and
   commands, and there is no recorded refusal of `git push` / `wrangler deploy`.
 - The two root Wrangler files show in every GitHub Desktop commit screen. Never stage them;
@@ -166,7 +178,23 @@ Cloudflare Workers.
 - **Step 02 KV namespace is live in the account:** `learn-mcp-step-02-notes` →
   `66c035b09e0049b1ad5fce9e974fac64`, bound as `NOTES`. Do not delete or recreate it while
   Step 02 is being graded: deleting it loses the notes and changes the ID in `wrangler.jsonc`.
-  Step 03 will need its **own** namespace (`learn-mcp-step-03-notes`), never this one.
+- **Step 03 KV namespace is live in the account:** `learn-mcp-step-03-notes` →
+  `fbec0e0724a04de3b3d9b137ac8f848c`, bound as `NOTES` in `step-03-resources-and-prompts/`.
+  It is separate from Step 02's namespace. Do not delete or recreate it once Step 03 has
+  notes; the local dev run wrote only to Miniflare, never to this live namespace.
+- **Step 03 is live:** `https://learn-mcp-step-03.dabros031.workers.dev/mcp`, Version
+  `25d9cbee-a858-435f-9647-f03e1cc4b83b`, deployed 2026-12-10 21:14:11 UTC (100% of traffic).
+  Live read-only checks returned the four tools, an empty `resources/list`, the
+  `note://{id}` template, `summarize_notes`, the tagged prompt message, an empty `list_notes`
+  and `GET /mcp` → 405. Production KV has no notes; do not create one casually. Client
+  testing needs the learner's accounts and one deliberately approved test note.
+- **Step 03 tests:** 63 tests in `test/mcp.spec.ts`, all passing inside workerd with the local
+  Miniflare KV. They cover the four tools, the resource template and reads, the prompt, and
+  the exact notification moments. Re-run `npm.cmd test` after any source change before
+  committing.
+- **Step 03 local KV state lives in `step-03-resources-and-prompts/.wrangler/state/v3`:**
+  created by `wrangler dev --local`, gitignored, and separate from the live namespace and the
+  Vitest storage. It still holds one older local test note (`83571457-…`); never stage it.
 - **Step 02 tests (Gate 4):** 39 tests in `test/mcp.spec.ts`, all passing inside workerd
   with the local Miniflare KV. They cover the four tools, the protocol surface, schema
   validation and the error paths, and never touch the live Cloudflare namespace. Re-run
@@ -214,7 +242,8 @@ Cloudflare Workers.
      tool titles and structured fields; documented in `NOTES.md`.
    - ~~Prompt 8: review + `NOTES.md`; commit, tag `step-01-done`, push~~ Done: commit
      `b23f704`, tag `step-01-done`, `origin/main` at `b23f704`, fork synced.
-3. **Step 02: Tool Design** (Gates 1–6 passed 2026-12-09; Gates 7–8 pending).
+3. **Step 02: Tool Design** (complete — Gates 1–8 passed; deployed; client evidence verified;
+   committed `99a653b`, tagged `step-02-done`, pushed, fork synced).
    - ~~Gate 1: copy the Step 01 scaffold into `step-02-tool-design/`, rename to
      `learn-mcp-step-02`, `compatibility_date` `2026-12-09`, install, typecheck~~ Done:
      7 files copied + `worker-configuration.d.ts` generated, 194 packages, typecheck exit 0,
@@ -246,11 +275,133 @@ Cloudflare Workers.
      folder and are valid (`claude.png` 1019 × 910 / 106,833 bytes; `chatgpt.png`
      776 × 932 / 65,672 bytes); Claude shows `create_note` + `delete_note` chosen, ChatGPT
      shows `get_note`; live `list_notes` returned 0 notes, so production is clean.
-   - **Gate 8 (next, needs the learner's go):** review the diff, commit, tag `step-02-done`,
-     push and submit the form. (All fifteen practice answers and the three Reflection answers
-     are now written and formatted.)
+   - ~~Gate 8: review the diff, commit, tag `step-02-done`, push~~ Done: commit `99a653b`
+     (2026-12-10 13:33 +0500) includes the Step 02 code, tests, `NOTES.md`,
+     `TOOL-DESIGN-COMPARISON.md`, `examples/bad-note-tool.ts` and both screenshots; tag
+     `step-02-done` → `99a653b` is on `origin`; `HEAD` = `origin/main` = `99a653b`. Form
+     submission is the learner's own record and is not verified here.
+4. **Step 03: Resources and Prompts** (in progress; built, locally verified and **deployed**
+   2026-12-10; client testing and submission pending).
+   - ~~Copy the Step 02 scaffold into `step-03-resources-and-prompts/`, rename to
+     `learn-mcp-step-03`, `compatibility_date` `2026-12-10`, install~~ Done: self-contained
+     scaffold, same eight pins, typecheck exit 0.
+   - ~~Create Step 03's own KV namespace `learn-mcp-step-03-notes` and bind it as `NOTES`~~
+     Done: ID `fbec0e0724a04de3b3d9b137ac8f848c`; Step 02's namespace untouched.
+   - ~~Publish notes as `note://{id}` resources with a resource template, list and read
+     callbacks, and send list-changed notifications after completed writes~~ Done in
+     `src/index.ts`; `NOTIFICATIONS-DEMO.md` documents the two `curl.exe` commands.
+   - ~~Add the `summarize_notes` prompt with an optional `tag`~~ Done; the prompt only builds
+     messages and has no side effects.
+   - ~~Replace the test suite with tools + resources + prompt + notification tests~~ Done:
+     63 tests, all passing; typecheck exit 0.
+   - ~~Local end-to-end check of the notification stream~~ Done: a real
+     `subscriptions/listen` stream acknowledged and then received
+     `notifications/resources/list_changed` when `create_note` completed; resources and
+     prompt surfaces checked on the same local server; the test note was deleted.
+   - ~~Write `NOTES.md` with the tool/resource/prompt mapping and the prompts-vs-skills
+     explanation~~ Done; practice answers and Reflection are blank for the learner.
+   - ~~Deploy and run read-only live checks~~ Done (2026-12-10 21:14:11 UTC): live at
+     `https://learn-mcp-step-03.dabros031.workers.dev/mcp`, Version
+     `25d9cbee-a858-435f-9647-f03e1cc4b83b`, 100% of traffic; `tools/list`,
+     `resources/list` (empty), `resources/templates/list`, `prompts/list`, `prompts/get` and
+     `list_notes` (empty) all correct; `GET /mcp` → 405. No production write.
+   - ~~Verify the live prompts with direct `curl.exe`~~ Done (2026-12-11): `prompts/list`
+     returned exactly `summarize_notes` and `prompts/get` with `tag=pricing` returned the
+     tagged user message, both `200`/SSE; recorded with exact responses in `NOTES.md`. The
+     `MCP-Protocol-Version` header needs the `_meta` envelope, so the checks used the
+     compatibility path.
+   - ~~Client testing~~ Done (2026-12-11): Claude read resources successfully but its connector
+     does not expose prompts; ChatGPT `list_notes` found the Step 03 Resource Test note but its
+     connector exposed neither `resources/read` nor the prompt. Both screenshots are in the
+     folder unchanged (`claude.png` 83,075 bytes, `chatgpt.png` 65,229 bytes).
+   - ~~Practice answers and Reflection~~ Done (2026-12-11): all 15 answers
+     (`1 D, 2 A, 3 B, 4 C, 5 D, 6 A, 7 B, 8 C, 9 D, 10 B, 11 C, 12 B, 13 A, 14 D, 15 A`) match
+     the README key, and the three Reflection lines are written.
+   - **Next (needs the learner):** review the diff in GitHub Desktop, commit, tag
+     `step-03-done`, push and submit the form.
 
 ## Session log (newest first, never delete)
+
+- **2026-12-11 22:25 UTC — Step 03 test note deleted; production KV empty.** With the
+  learner's explicit confirmation, called `delete_note` on
+  `17ae494a-5be0-4fab-af15-ee36f89e5f3f` through the deployed endpoint; it returned
+  `deleted: true` for "Step 03 Resource Test". `list_notes` then returned
+  `{ "notes": [], "count": 0 }` and `get_note` with the same ID returned `isError` ("No note
+  has ID …"), so the note is gone and no other note was touched. Recorded in `NOTES.md` under
+  "Cleanup: the test note was deleted (2026-12-11)". No source, README or protected file
+  changed; nothing committed, tagged, pushed or deployed.
+- **2026-12-11 22:19 UTC — Step 03 documentation finished; only commit, tag and push remain.**
+  1. Verified the live prompts with direct `curl.exe` (`prompts/list` → `summarize_notes`;
+     `prompts/get {tag:"pricing"}` → the tagged user message; both `200`, SSE) and recorded
+     the exact responses in `NOTES.md`.
+  2. Recorded the real client results: Claude read resources but its connector does not expose
+     prompts; ChatGPT `list_notes` found the Step 03 Resource Test note, while
+     `resources/read` and `summarize_notes` were unavailable in its connector. Both PNGs were
+     already in the folder and were left unchanged (`claude.png` 83,075 bytes / 886×719,
+     `chatgpt.png` 65,229 bytes / 700×835); no client prompt execution is claimed.
+  3. Filled the 15 practice answers from the README key
+     (`1 D, 2 A, 3 B, 4 C, 5 D, 6 A, 7 B, 8 C, 9 D, 10 B, 11 C, 12 B, 13 A, 14 D, 15 A`) and
+     added the learner's three Reflection lines.
+  No source code, README or protected file changed; no test rerun needed; nothing committed,
+  tagged, pushed or deployed, and no production KV write.
+- **2026-12-11 21:50 UTC — Step 03 deploy recorded and client-test plan prepared.**
+  Re-read this file and the step's remaining gates. Nothing on the repository changed since
+  the deploy edit; the live Worker still reports Version `25d9cbee-a858-435f-9647-f03e1cc4b83b`
+  and the folder still has no `claude.png` / `chatgpt.png`. The only Step 03 work left before
+  submission needs the learner: client testing with real accounts, one approved test note,
+  the two screenshots, the practice answers and the Reflection. No commit, tag, push, deploy
+  or production write in this session.
+- **2026-12-10 21:15 UTC — Step 03 DEPLOYED and live read-only checks passed.**
+  After the learner approved the deploy, `npm.cmd run deploy` from
+  `step-03-resources-and-prompts/` published **only** `learn-mcp-step-03` into the existing
+  account, with the existing `NOTES` binding (`fbec0e0724a04de3b3d9b137ac8f848c`). Upload
+  1252.34 KiB / gzip 217.64 KiB, startup 95 ms, Version
+  `25d9cbee-a858-435f-9647-f03e1cc4b83b`, deployment `2026-12-10T21:14:11.239Z` at 100% of
+  traffic. Live read-only checks: `tools/list` returned exactly the four tools;
+  `resources/list` returned `{ "resources": [] }`; `resources/templates/list` returned
+  `note://{id}`; `prompts/list` returned `summarize_notes` with the optional `tag`;
+  `prompts/get` returned the tagged message; `list_notes` returned `{ "notes": [], "count":
+  0 }`; `GET /mcp` returned 405 with the JSON-RPC "Method not allowed." body. **No note was
+  written to production.** `NOTES.md` now starts with the live URL and carries the deployment
+  table and live checks. Practice answers, Reflection and both screenshots remain for the
+  learner. `HEAD` = `origin/main` = `99a653b`; nothing committed, tagged or pushed.
+- **2026-12-10 21:09 UTC — Step 03 verified locally, `NOTES.md` written, deploy still pending.**
+  1. Read `AGENTS.md`, `MY-PROGRESS.md` and the full Step 03 README. Confirmed the working tree:
+     Step 02 is committed and tagged (`99a653b`, tag `step-02-done` on `origin`); Step 03 is
+     untracked and not deployed (`wrangler deployments list` → "This Worker does not exist",
+     `GET https://learn-mcp-step-03.dabros031.workers.dev/mcp` → 404).
+  2. Verified the Step 03 code in `src/index.ts`: the four Step 02 tools unchanged, one
+     `note://{id}` `ResourceTemplate` whose list callback walks every KV page, `resources/read`
+     returning only the note body as `text/plain`, one `summarize_notes` prompt with an
+     optional `tag`, and `handler.notify.resourcesChanged()` only after a completed
+     `create_note` / `delete_note`. The handler stays at module level and the factory runs per
+     request; it is exported only so tests can spy on the notification controls.
+  3. `npm.cmd test` → `Test Files 1 passed (1)`, `Tests 63 passed (63)`; `npm.cmd run
+     typecheck` (`wrangler types && tsc`) → exit 0.
+  4. Ran the real local end-to-end check against `wrangler dev --local` on
+     `http://127.0.0.1:8787` (binding reported as **local**). A real
+     `subscriptions/listen` stream returned `notifications/subscriptions/acknowledged` and
+     then `notifications/resources/list_changed` after `create_note` completed; on the same
+     server `resources/list` showed the note without its body, `resources/templates/list`
+     showed `note://{id}`, `resources/read` returned the body, `prompts/list` showed
+     `summarize_notes`, and `prompts/get` returned the tagged and untagged messages. The test
+     note was deleted and `delete_note` reported it; the live namespace was never touched.
+     The dev server was stopped (`taskkill /T /F`) and port 8787 is free again.
+  5. Created `step-03-resources-and-prompts/NOTES.md`: what this step adds, the
+     tool/resource/prompt mapping, why prompts are rarely used and how a skill differs, the
+     notification explanation and demo, 63-test and local-check evidence, commands and
+     limitations. The live URL line says "pending first deploy" and the client-results section
+     says "not tested yet"; practice answers and the three Reflection lines are blank for the
+     learner. No screenshot was created.
+  6. `HEAD` = `origin/main` = `99a653b`. Nothing was staged, committed, tagged, pushed,
+     deployed or submitted. **Next: the learner's approval to deploy `learn-mcp-step-03`.**
+- **2026-12-10 08:33 UTC (13:33 +0500) — Step 02 Gate 8 recorded from the repository.**
+  The learner committed Step 02 as `99a653b` "step-02: add notes toolset with KV, tests and
+  design comparison." (14 files: `MY-PROGRESS.md`, `NOTES.md`, the comparison doc, the bad
+  example, both screenshots, the scaffold, source, tests and config), tagged `step-02-done`
+  and pushed it; `git ls-remote --tags origin` shows the tag at `99a653b` and
+  `HEAD` = `origin/main` = `99a653b`. The commit's `MY-PROGRESS.md` still described Gate 8 as
+  pending, which this session corrects. Form submission is not visible from the repository.
 
 - **2026-12-10 08:18 UTC — Step 02 fork synced, then the practice line completed for all 15 questions.**
   1. After the learner used GitHub's **Update branch**, `git fetch origin` moved

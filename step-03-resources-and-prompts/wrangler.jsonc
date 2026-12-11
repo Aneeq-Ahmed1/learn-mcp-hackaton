@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // Set to the UTC date when this step was created, as AGENTS.md requires.
+  "compatibility_date": "2026-12-10",
+  "kv_namespaces": [
+    {
+      // Step 03's own namespace: learn-mcp-step-03-notes.
+      "binding": "NOTES",
+      "id": "fbec0e0724a04de3b3d9b137ac8f848c"
+    }
+  ]
+}
