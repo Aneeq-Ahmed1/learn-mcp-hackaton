@@ -132,7 +132,9 @@ async function rpc(
   params: Record<string, unknown>,
   id = nextRequestId++,
 ): Promise<Reply> {
-  const response = await exports.default.fetch(MCP_URL, {
+  // The Worker always exports its default handler; cf's generated loopback
+  // types make the export optional, so assert it here.
+  const response = await exports.default!.fetch(MCP_URL, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -246,7 +248,7 @@ function textOf(reply: Reply): string {
 
 /**
  * Removes every key between tests. Miniflare gives the test Worker its own
- * local KV namespace (from the `NOTES` binding in wrangler.jsonc), never the
+ * local KV namespace (from the `NOTES` binding in cloudflare.config.ts), never the
  * live Cloudflare namespace, and clearing keeps each test independent.
  */
 async function clearNotes(): Promise<void> {

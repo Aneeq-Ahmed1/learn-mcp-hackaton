@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-12 22:05 UTC - Gate 3's dirty-worktree blocker is cleared locally (Option 1): the root `package.json` and `package-lock.json` are now in `.git/info/exclude` (not `.gitignore`), both files still exist, and `git status` is clean except this file. `cf` 1.1.0 (npm `latest`) is compatible with Step 04's `cf`/`cloudflare.config.ts` instructions. `cf migrate` has not been rerun.
-**Current step:** Step 04 - **plain copy committed (`85810fa`); the worktree is now clean for `cf migrate`.** Step 03 is complete: committed `721fb52`, annotated tag `step-03-done` (tag object `6c65519`, peels to `721fb52`) pushed, and the learner's merge with `upstream/main` is `6fc0119`. Gate 2's copy is committed as `85810fa`. Gate 3's dry run is clean and the only blocker (the two untracked root Wrangler files) is now excluded locally.
-**Next task:** The learner commits this `MY-PROGRESS.md` update in GitHub Desktop, then gives the GO to rerun `npx cf migrate` (dry run first), add the Cloudflare Vite plugin and `cf` scripts, and set `compatibilityDate` `2026-12-11`.
+**Last updated:** 2026-12-12 22:19 UTC - Step 04 Gate 3 PASSED: `cf migrate` plus the Vite plugin conversion is done. The Worker now uses `cf` 1.1.0, a typed `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`, `NOTES` still the TEMPORARY Step 03 namespace), `vite.config.ts` and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are gone. **63/63 tests and typecheck exit 0.** Status, snapshot and watches corrected to match the verified Git state; the session log is unchanged.
+**Current step:** Step 04 - **the Wrangler-to-`cf` migration is complete and verified; authentication code has not started.** Step 03 is complete: committed `721fb52`, annotated tag `step-03-done` (tag object `6c65519`, peels to `721fb52`) pushed, and the learner's merge with `upstream/main` is `6fc0119`. Step 04's plain copy is `85810fa`; Gate 3's preparation update is `51c8b46`; Gate 3 itself is unstaged and ready for the learner's review.
+**Next task:** The learner reviews the Gate 3 diff and commits it in GitHub Desktop (no tag). Then the next gate starts the Step 04 auth work with a plan first; the step still needs its own `learn-mcp-step-04-notes` KV namespace and `learn-mcp-step-04-auth` D1 database, created only when the learner approves.
 
 ## Snapshot
 
@@ -14,25 +14,26 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `85810fa` "step-04: copy step 03 scaffold as learn-mcp-step-04" (the learner's commit; both the same) |
+| HEAD / `origin/main` | `51c8b46` "docs: record Step 04 Gate 3 preparation" (the learner's commit; both the same) |
 | Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b`; `step-03-done` → `721fb52` (all pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
-| Wrangler / `cf` | Wrangler 4.172.0 is the local devDependency in steps 01 to 04 (and at the repo root for the readiness check only). `cf` 1.1.0 is the npm `latest` release and runs through `npx cf`; `cf deploy`, `cf d1 create`, `cf d1 migrations apply` and `cf workers secrets update` all exist and match the Step 04 README and AGENTS.md. |
+| Wrangler / `cf` | Steps 01 to 03 still use Wrangler 4.172.0 (and the repo root has the readiness-check Wrangler only). Step 04 now uses **`cf` 1.1.0** with Cloudflare's Vite plugin 2.0.3 and Vite 8.4.2; `cf deploy`, `cf d1 create`, `cf d1 migrations apply` and `cf workers secrets update` match the Step 04 README and AGENTS.md. |
 | Root `package.json` / `package-lock.json` | Intentionally **not** committed; locally excluded through `.git/info/exclude` (`/package.json`, `/package-lock.json`), so `git status` stays clean without touching `.gitignore` |
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
 | Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64`; tools `list_notes`, `get_note`, `create_note`, `delete_note`; 39/39 tests, tested in Claude and ChatGPT 2026-12-09; production KV empty |
 | Step 03 (live) | `learn-mcp-step-03` → `https://learn-mcp-step-03.dabros031.workers.dev/mcp`; Version ID `25d9cbee-a858-435f-9647-f03e1cc4b83b`; deployed 2026-12-10 21:14:11 UTC; `compatibility_date` `2026-12-10`; KV binding `NOTES` → `learn-mcp-step-03-notes`, ID `fbec0e0724a04de3b3d9b137ac8f848c`; four tools plus `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications; **63/63 tests pass**, typecheck exit 0; live read-only checks passed; client screenshots in place; client-test note deleted 2026-12-11, so production KV is empty (`count: 0`) |
-| Step 04 (plain copy) | `step-04-auth/` holds the copied scaffold only: `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`, `worker-configuration.d.ts`, `src/index.ts`, `test/mcp.spec.ts`; Worker/project name `learn-mcp-step-04`; `compatibility_date` `2026-12-12`; 63/63 tests and typecheck pass; no own KV or D1 yet and not deployed |
+| Step 04 (migration) | `step-04-auth/` is the Step 03 scaffold on the Cloudflare CLI: `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`, `NOTES` still the TEMPORARY Step 03 namespace ID), `vite.config.ts`, `cf` scripts and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are removed; Worker/project `learn-mcp-step-04`; **63/63 tests, typecheck exit 0**; no own KV or D1 yet and not deployed |
 
-Working tree: `HEAD` = `origin/main` = `85810fa`; Steps 00 to 03 are committed and
-tagged (`step-00-done` … `step-03-done`), and Step 04's plain copy is committed as
-`85810fa`. The two root Wrangler files (`package.json`, `package-lock.json`) stay
-untracked by design and are now ignored locally through `.git/info/exclude`; they were not
-changed, deleted or committed, and `.gitignore` is untouched. In `step-04-auth/`,
-`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`,
-`worker-configuration.d.ts`, `src/index.ts` and `test/mcp.spec.ts` are tracked as of
-`85810fa`; its `node_modules/` and any `.wrangler/` state are gitignored. `MY-PROGRESS.md`
-is tracked, and this edit is its only change.
+Working tree: `HEAD` = `origin/main` = `51c8b46`; Steps 00 to 03 are committed and
+tagged (`step-00-done` … `step-03-done`), Step 04's plain copy is `85810fa`, and the
+Gate 3 preparation update is `51c8b46`. The two root Wrangler files (`package.json`,
+`package-lock.json`) stay untracked by design and are ignored locally through
+`.git/info/exclude`; they were not changed, deleted or committed, and `.gitignore` is
+untouched. Gate 3's changes in `step-04-auth/` are unstaged: modified `package.json`,
+`package-lock.json`, `tsconfig.json`, `vitest.config.ts` and `test/mcp.spec.ts`; deleted
+`wrangler.jsonc` and `worker-configuration.d.ts`; new `cloudflare.config.ts` and
+`vite.config.ts`. Its `node_modules/` and `.cloudflare/` are gitignored. This
+`MY-PROGRESS.md` edit is its only root change.
 
 ## Step 00 — readiness check (complete)
 
@@ -154,8 +155,9 @@ Cloudflare Workers.
   `README.md`, `NOTES.md`, `NOTIFICATIONS-DEMO.md`, both screenshots, `node_modules/` and
   `.wrangler/`; the demo and screenshots are Step 03 evidence, not Step 04 source. Renamed
   `package.json`, both `package-lock.json` name fields, `wrangler.jsonc` `name` and
-  `SERVER_INFO.name` to `learn-mcp-step-04`; `compatibility_date` is `2026-12-12` (current
-  UTC). The `NOTES` KV binding still points at Step 03's namespace **only so the local
+  `SERVER_INFO.name` to `learn-mcp-step-04`; `compatibility_date` was set to `2026-12-12`
+  (then-current UTC) and Gate 3's migration later changed it to `2026-12-11` as instructed.
+  The `NOTES` KV binding still points at Step 03's namespace **only so the local
   Miniflare tests run**; it is marked TEMPORARY and must be replaced with
   `learn-mcp-step-04-notes` before any deploy.
 
@@ -179,10 +181,12 @@ Cloudflare Workers.
   `0xC0000135` (DLL not found). Do not use the `--include-runtime false` workaround; it
   stays a non-fix.
 - **`compatibility_date` resolved:** Step 01 shipped with `2026-12-08` (the UTC creation
-  day). Step 02 uses `2026-12-09`, Step 03 uses `2026-12-10` and Step 04 uses `2026-12-12`,
-  each the UTC day the step was created. Local time in this timezone is UTC+5, so the local
-  date is often one day ahead: always check `(Get-Date).ToUniversalTime()` before creating a
-  step, or Cloudflare rejects the "future" date.
+  day). Step 02 uses `2026-12-09`, Step 03 uses `2026-12-10`, and Step 04 was copied with
+  `2026-12-12` before Gate 3's migration moved it to `2026-12-11`, the date the learner
+  instructed. Normally it is the UTC day the step was created. Local time in this timezone is
+  UTC+5, so the local date is often one day ahead: always check
+  `(Get-Date).ToUniversalTime()` before creating a step, or Cloudflare rejects the "future"
+  date.
 - Step 00 check 7 is only "Partly": OpenCode permissions are not set to ask before edits and
   commands, and there is no recorded refusal of `git push` / `wrangler deploy`.
 - The two root Wrangler files show in every GitHub Desktop commit screen. Never stage them;
@@ -204,13 +208,12 @@ Cloudflare Workers.
   Miniflare KV. They cover the four tools, the resource template and reads, the prompt, and
   the exact notification moments. Re-run `npm.cmd test` after any source change before
   committing.
-- **Step 04 is a plain copy only:** the folder still runs on Wrangler (`wrangler.jsonc`), its
-  `NOTES` binding temporarily points at Step 03's namespace, and it has no D1 database or
-  auth code. Gate 3's dirty-worktree blocker is cleared locally (the two root Wrangler files
-  are in `.git/info/exclude`), so `cf migrate` can run next; the `cf`/Vite conversion is not
-  done yet. Do not deploy it and do not write notes through it until Gate 3 migrates it with
-  `cf` and gives it its own `learn-mcp-step-04-notes` namespace and
-  `learn-mcp-step-04-auth` D1 database.
+- **Step 04 migration is complete but the step is not built yet:** the Worker now uses
+  `cf` 1.1.0, `cloudflare.config.ts`, Vite and `config: true` tests, and `wrangler.jsonc`
+  is gone. The `NOTES` binding still points at Step 03's namespace **only so local
+  Miniflare tests run**; it is marked TEMPORARY in `cloudflare.config.ts` and must be
+  replaced with `learn-mcp-step-04-notes` before any deploy. No D1 database, auth code or
+  deploy yet; do not write notes through this step until it has its own resources.
 - **Step 03 local KV state lives in `step-03-resources-and-prompts/.wrangler/state/v3`:**
   created by `wrangler dev --local`, gitignored, and separate from the live namespace and the
   Vitest storage. It still holds one older local test note (`83571457-…`); never stage it.
@@ -341,7 +344,7 @@ Cloudflare Workers.
      `step-03-done` (tag object `6c65519`) peels to `721fb52` and is on `origin`; the
      learner's merge with `upstream/main` is `6fc0119`; form submission is not visible from
      the repository.
-5. **Step 04: Auth (Better Auth + D1)** (in progress; plain copy only).
+5. **Step 04: Auth (Better Auth + D1)** (in progress; `cf` migration complete, auth not started).
    - ~~Gate 1: verify the fork includes the `cf` 1.0 migration and Step 04's updated README~~
      Done (2026-12-12): `923eb7d` is an ancestor of `HEAD`; `upstream/main` is `5a2e6d0`
      and the fork is 0 behind it; `step-04-auth/README.md` blob `37bf62e8…` matches
@@ -350,17 +353,46 @@ Cloudflare Workers.
      tests~~ Done (2026-12-12): eight files, Worker/project `learn-mcp-step-04`,
      `compatibility_date` `2026-12-12`, 63/63 tests, typecheck exit 0; committed `85810fa`
      "step-04: copy step 03 scaffold as learn-mcp-step-04".
-   - **Gate 3 (ready to rerun, 2026-12-12):** `npx cf` 1.1.0. `npx cf migrate --dry-run`
-     passed: Wrangler bundler (no `@cloudflare/vite-plugin` declared), would update
-     `cloudflare.config.ts`, `package.json` and `package-lock.json`, no follow-up items,
-     exit 0, nothing written. The real `npx cf migrate` was blocked only by the untracked
-     root `package.json`/`package-lock.json` ("Git worktree is not clean"). Cleared with
-     Option 1: both are now in `.git/info/exclude` (not `.gitignore`), the files were kept in
-     place, `git check-ignore -v` confirms they are ignored, and `git status` is clean except
-     this file. No `--force`, no delete/move/stash/commit. `cf migrate` has not been rerun.
+   - ~~Gate 3: migrate the Wrangler copy to `cf` 1.1.0, the Vite plugin and `cf` scripts,
+     then verify tests and typecheck~~ Done (2026-12-12): `cf migrate --dry-run` and
+     `cf migrate` both exit 0 (3 files: `cloudflare.config.ts`, `package.json`,
+     `package-lock.json`). Added `vite.config.ts` with `@cloudflare/vite-plugin` 2.0.3 and
+     `vite` 8.4.2, switched `dev`/`deploy`/`typecheck` to `cf`, set `compatibilityDate`
+     `2026-12-11`, moved tests to `config: true`, removed `wrangler.jsonc`,
+     `worker-configuration.d.ts` and `wrangler` 4.172.0, and added the one non-null
+     assertion the new `exports.default` type needs. **63/63 tests, typecheck exit 0.**
+     `NOTES` is still the TEMPORARY Step 03 namespace ID, clearly marked. No deploy,
+     resource, secret, commit, tag or push.
 
 ## Session log (newest first, never delete)
 
+- **2026-12-12 22:15 UTC — Step 04 Gate 3 PASSED (`cf` 1.1.0 + Vite migration).**
+  Re-read `AGENTS.md`, this file and the full Step 04 README; verified `HEAD` =
+  `origin/main` = `51c8b46`, a clean tree, and the root `package.json`/`package-lock.json`
+  still locally excluded and untouched (`git check-ignore -v` → `.git/info/exclude:7` and
+  `:8`). **Migration:** `npx cf --version` → 1.1.0; `npx cf migrate --dry-run` → "Using the
+  Wrangler bundler because @cloudflare/vite-plugin is not declared", "Would update 3
+  file(s): cloudflare.config.ts, package.json, package-lock.json", exit 0; `npx cf migrate`
+  → the same three files, "✔ Migration complete.", exit 0, no follow-up items.
+  **Completion:** installed `vite@8.4.2` and `@cloudflare/vite-plugin@2.0.3` with
+  `--save-exact`, created `vite.config.ts`, switched `dev`/`deploy`/`typecheck` to
+  `cf`/`cf workers types`, pinned `cf` from the generated `^1.1.0` to `1.1.0`, set
+  `compatibilityDate` `2026-12-11`, added the TEMPORARY comment on the Step 03 KV ID,
+  moved `vitest.config.ts` to `config: true`, and changed `tsconfig.json` to include
+  `cloudflare.config.ts` and `.cloudflare/types` instead of `worker-configuration.d.ts`.
+  Removed `wrangler` 4.172.0 (44 packages), `wrangler.jsonc` and the stale
+  `worker-configuration.d.ts`. **Test-only change:** one `exports.default!.fetch(...)`
+  with a comment, because cf's loopback type makes the default export optional; one
+  comment now names `cloudflare.config.ts`. **Results:** `npm.cmd test` → 1 file, 63/63
+  passing; `npm.cmd run typecheck` → `cf workers types` wrote
+  `.cloudflare/types/index.d.ts`, `tsc` exit 0. `npm ls --depth=0` shows all ten direct
+  dependencies at exact pins (including `cf@1.1.0`, `vite@8.4.2`,
+  `@cloudflare/vite-plugin@2.0.3`); no `wrangler` remains. **Verified:** no
+  `learn-mcp-step-03`/`step-03` strings in `step-04-auth/`, README blob still
+  `37bf62e8…`, and `.cloudflare/` is gitignored. **Not done, by instruction:** no D1/KV
+  creation, secret, remote migration, deploy, production write, commit, tag or push.
+  `git status`: the five modified, two deleted and two new Step 04 files listed above,
+  plus this file.
 - **2026-12-12 22:05 UTC — Step 04 Gate 3 dirty-worktree blocker cleared locally (Option 1).**
   Re-read `AGENTS.md` and this file. Added exactly `/package.json` and `/package-lock.json`
   to `.git/info/exclude` (lines 7-8); `.gitignore` is untouched, and neither root file was
