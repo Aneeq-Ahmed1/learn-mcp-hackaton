@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-11 22:25 UTC - Step 03 test note deleted, production KV empty (`count: 0`); commit/tag/push pending
-**Current step:** Step 03 - **built, deployed, live checks and client tests done; only the learner's commit, tag `step-03-done`, push and form remain.** Step 02 is committed (`99a653b`), tagged `step-02-done` and pushed. Step 03 added notes as `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications on top of the four notes tools. **63/63 tests pass**, typecheck exits 0, and the deployed server answers `tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`, `prompts/get` and `list_notes`.
-**Next task:** The learner reviews the diff in GitHub Desktop, commits, tags `step-03-done`, pushes and submits the form
+**Last updated:** 2026-12-12 21:50 UTC - Step 03 committed (`721fb52`), tagged `step-03-done` and pushed; Step 04 plain copy done (Gate 2), 63/63 tests and typecheck pass, awaiting the learner's commit
+**Current step:** Step 04 - **plain copy of Step 03 is in `step-04-auth/`; no authentication code yet.** Step 03 is complete: committed `721fb52`, annotated tag `step-03-done` (tag object `6c65519`, peels to `721fb52`) pushed, and the learner's merge with `upstream/main` is `6fc0119`. Step 04 copied eight source/config files, renamed the Worker/project to `learn-mcp-step-04`, set `compatibility_date` `2026-12-12`, and kept all **63/63 tests** passing (typecheck exit 0).
+**Next task:** The learner commits the plain copy in GitHub Desktop (do not tag yet). Then Gate 3 runs `npx cf migrate --dry-run`, `npx cf migrate` and the Vite plugin conversion, before any auth work.
 
 ## Snapshot
 
@@ -14,25 +14,25 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `99a653b` "step-02: add notes toolset with KV, tests and design comparison." (both the same) |
-| Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b` (all pushed to `origin`) |
+| HEAD / `origin/main` | `6fc0119` "Merge branch 'panaversity:main' into main" (both the same; first parent `721fb52`, second `5a2e6d0`, so the fork includes all of upstream) |
+| Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b`; `step-03-done` → `721fb52` (all pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
-| Wrangler | 4.172.0, local devDependency in each step folder (and at the repo root for the readiness check only) |
+| Wrangler / `cf` | Wrangler 4.172.0 is the local devDependency in steps 01 to 04 (and at the repo root for the readiness check only). `cf` 1.0 is not installed yet; Step 04 converts to it at Gate 3 with `npx cf migrate`. |
 | Root `package.json` / `package-lock.json` | Intentionally **not** committed |
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
 | Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64`; tools `list_notes`, `get_note`, `create_note`, `delete_note`; 39/39 tests, tested in Claude and ChatGPT 2026-12-09; production KV empty |
 | Step 03 (live) | `learn-mcp-step-03` → `https://learn-mcp-step-03.dabros031.workers.dev/mcp`; Version ID `25d9cbee-a858-435f-9647-f03e1cc4b83b`; deployed 2026-12-10 21:14:11 UTC; `compatibility_date` `2026-12-10`; KV binding `NOTES` → `learn-mcp-step-03-notes`, ID `fbec0e0724a04de3b3d9b137ac8f848c`; four tools plus `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications; **63/63 tests pass**, typecheck exit 0; live read-only checks passed; client screenshots in place; client-test note deleted 2026-12-11, so production KV is empty (`count: 0`) |
+| Step 04 (plain copy) | `step-04-auth/` holds the copied scaffold only: `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`, `worker-configuration.d.ts`, `src/index.ts`, `test/mcp.spec.ts`; Worker/project name `learn-mcp-step-04`; `compatibility_date` `2026-12-12`; 63/63 tests and typecheck pass; no own KV or D1 yet and not deployed |
 
-Working tree: `HEAD` = `origin/main` = `99a653b`; Step 01 and Step 02 are committed,
-tagged (`step-01-done`, `step-02-done`) and pushed. Untracked at the repo root:
-`package.json` and `package-lock.json` (readiness-check Wrangler) — never stage them. The
-Step 03 scaffold (`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`,
-`wrangler.jsonc`, `src/index.ts`, `test/mcp.spec.ts`, generated
-`worker-configuration.d.ts`, `NOTIFICATIONS-DEMO.md`, `NOTES.md`) is new and uncommitted.
-`wrangler.jsonc` carries Step 03's own `NOTES` binding
-(`learn-mcp-step-03-notes`, `fbec0e0724a04de3b3d9b137ac8f848c`). The folder also holds
-`.wrangler/state/v3` from `wrangler dev --local` (gitignored, local-only KV; never commit
-it). `MY-PROGRESS.md` is tracked, and these edits are its only changes so far in Step 03.
+Working tree: `HEAD` = `origin/main` = `6fc0119`; Steps 00 to 03 are committed,
+tagged (`step-00-done` … `step-03-done`) and pushed. Untracked at the repo root:
+`package.json` and `package-lock.json` (readiness-check Wrangler) — never stage them. The new
+untracked Step 04 folder holds the plain copy only: `package.json`, `package-lock.json`,
+`tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`, the regenerated
+`worker-configuration.d.ts`, `src/index.ts` and `test/mcp.spec.ts`. Its `node_modules/`
+(restored with `npm ci` from the copied lockfile to run the tests) and any `.wrangler/` state
+are gitignored and must never be staged. `MY-PROGRESS.md` is tracked, and these edits are its
+only changes in this gate.
 
 ## Step 00 — readiness check (complete)
 
@@ -142,10 +142,22 @@ Cloudflare Workers.
 - **Step 03 resources are read-only and tenant-blind for now:** no auth yet (step 4), so the
   template proves the mechanism. When auth arrives, every `resources/read` must check
   ownership and answer as if a foreign note does not exist; a URI is not a permission.
-- **Step 03 docs:** `NOTES.md` is written with verified facts, the tool/resource/prompt
-  mapping, why prompts are rarely used versus skills, the local check and the limitations.
-  Practice answers and the three Reflection lines are **left blank for the learner**;
-  `claude.png` / `chatgpt.png` are **not** created yet.
+- **Step 03 docs:** `NOTES.md` records verified facts, the tool/resource/prompt mapping, why
+  prompts are rarely used versus skills, the local check and the limitations. Completed
+  2026-12-11: all 15 practice answers match the README key, the three Reflection lines are
+  written, and both screenshots are in place; the client limits (Claude's connector does not
+  expose prompts; ChatGPT's exposes neither `resources/read` nor the prompt) are recorded
+  honestly.
+- **Step 04 plain copy (Gate 2, 2026-12-12):** copied only source and config from Step 03
+  (`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `wrangler.jsonc`,
+  `worker-configuration.d.ts`, `src/index.ts`, `test/mcp.spec.ts`). Left behind Step 03's
+  `README.md`, `NOTES.md`, `NOTIFICATIONS-DEMO.md`, both screenshots, `node_modules/` and
+  `.wrangler/`; the demo and screenshots are Step 03 evidence, not Step 04 source. Renamed
+  `package.json`, both `package-lock.json` name fields, `wrangler.jsonc` `name` and
+  `SERVER_INFO.name` to `learn-mcp-step-04`; `compatibility_date` is `2026-12-12` (current
+  UTC). The `NOTES` KV binding still points at Step 03's namespace **only so the local
+  Miniflare tests run**; it is marked TEMPORARY and must be replaced with
+  `learn-mcp-step-04-notes` before any deploy.
 
 ## Environment notes
 
@@ -167,10 +179,10 @@ Cloudflare Workers.
   `0xC0000135` (DLL not found). Do not use the `--include-runtime false` workaround; it
   stays a non-fix.
 - **`compatibility_date` resolved:** Step 01 shipped with `2026-12-08` (the UTC creation
-  day). Step 02 uses `2026-12-09` and Step 03 uses `2026-12-10`, each the UTC day the step
-  was created. Local time in this timezone is UTC+5, so the local date is often one day
-  ahead: always check `(Get-Date).ToUniversalTime()` before creating a step, or Cloudflare
-  rejects the "future" date.
+  day). Step 02 uses `2026-12-09`, Step 03 uses `2026-12-10` and Step 04 uses `2026-12-12`,
+  each the UTC day the step was created. Local time in this timezone is UTC+5, so the local
+  date is often one day ahead: always check `(Get-Date).ToUniversalTime()` before creating a
+  step, or Cloudflare rejects the "future" date.
 - Step 00 check 7 is only "Partly": OpenCode permissions are not set to ask before edits and
   commands, and there is no recorded refusal of `git push` / `wrangler deploy`.
 - The two root Wrangler files show in every GitHub Desktop commit screen. Never stage them;
@@ -192,6 +204,11 @@ Cloudflare Workers.
   Miniflare KV. They cover the four tools, the resource template and reads, the prompt, and
   the exact notification moments. Re-run `npm.cmd test` after any source change before
   committing.
+- **Step 04 is a plain copy only:** the folder still runs on Wrangler (`wrangler.jsonc`), its
+  `NOTES` binding temporarily points at Step 03's namespace, and it has no D1 database or
+  auth code. Do not deploy it and do not write notes through it until Gate 3 migrates it
+  with `cf` and gives it its own `learn-mcp-step-04-notes` namespace and
+  `learn-mcp-step-04-auth` D1 database.
 - **Step 03 local KV state lives in `step-03-resources-and-prompts/.wrangler/state/v3`:**
   created by `wrangler dev --local`, gitignored, and separate from the live namespace and the
   Vitest storage. It still holds one older local test note (`83571457-…`); never stage it.
@@ -280,8 +297,8 @@ Cloudflare Workers.
      `TOOL-DESIGN-COMPARISON.md`, `examples/bad-note-tool.ts` and both screenshots; tag
      `step-02-done` → `99a653b` is on `origin`; `HEAD` = `origin/main` = `99a653b`. Form
      submission is the learner's own record and is not verified here.
-4. **Step 03: Resources and Prompts** (in progress; built, locally verified and **deployed**
-   2026-12-10; client testing and submission pending).
+4. **Step 03: Resources and Prompts** (complete — deployed, client evidence recorded,
+   committed `721fb52`, tagged `step-03-done`, pushed; fork synced to `6fc0119`).
    - ~~Copy the Step 02 scaffold into `step-03-resources-and-prompts/`, rename to
      `learn-mcp-step-03`, `compatibility_date` `2026-12-10`, install~~ Done: self-contained
      scaffold, same eight pins, typecheck exit 0.
@@ -317,11 +334,50 @@ Cloudflare Workers.
    - ~~Practice answers and Reflection~~ Done (2026-12-11): all 15 answers
      (`1 D, 2 A, 3 B, 4 C, 5 D, 6 A, 7 B, 8 C, 9 D, 10 B, 11 C, 12 B, 13 A, 14 D, 15 A`) match
      the README key, and the three Reflection lines are written.
-   - **Next (needs the learner):** review the diff in GitHub Desktop, commit, tag
-     `step-03-done`, push and submit the form.
+   - ~~Commit, tag `step-03-done`, push, submit the form~~ Done: commit `721fb52`
+     "step-03: add MCP resources, prompts and change notifications"; annotated tag
+     `step-03-done` (tag object `6c65519`) peels to `721fb52` and is on `origin`; the
+     learner's merge with `upstream/main` is `6fc0119`; form submission is not visible from
+     the repository.
+5. **Step 04: Auth (Better Auth + D1)** (in progress; plain copy only).
+   - ~~Gate 1: verify the fork includes the `cf` 1.0 migration and Step 04's updated README~~
+     Done (2026-12-12): `923eb7d` is an ancestor of `HEAD`; `upstream/main` is `5a2e6d0`
+     and the fork is 0 behind it; `step-04-auth/README.md` blob `37bf62e8…` matches
+     upstream; `.gitignore` contains `.cloudflare/`; `git ls-files -u` is empty.
+   - ~~Gate 2: copy Step 03's source and config into `step-04-auth/`, rename and run the
+     tests~~ Done (2026-12-12): eight files, Worker/project `learn-mcp-step-04`,
+     `compatibility_date` `2026-12-12`, 63/63 tests, typecheck exit 0; the learner commits
+     the plain copy next.
+   - **Next:** the learner commits the plain copy (no tag yet), then Gate 3 converts it with
+     `npx cf migrate --dry-run` / `npx cf migrate`, moves it to the Vite plugin and `cf`
+     scripts, and deletes `wrangler.jsonc`.
 
 ## Session log (newest first, never delete)
 
+- **2026-12-12 21:50 UTC — Step 04 Gate 2 PASSED (plain copy of Step 03 in place).**
+  Re-read `AGENTS.md` and this file, then verified Gate 1 read-only before touching anything:
+  `HEAD` = `origin/main` = `6fc0119`; `923eb7d` is an ancestor; `upstream/main` is `5a2e6d0`
+  and the fork is 0 behind; `step-04-auth/README.md` blob `37bf62e8…` matches upstream;
+  `.gitignore` has `.cloudflare/`; `git ls-files -u` is empty. **Copied eight files**
+  (`package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`,
+  `wrangler.jsonc`, `worker-configuration.d.ts`, `src/index.ts`, `test/mcp.spec.ts`).
+  **Not copied:** `README.md` (bootcamp-owned, blob unchanged), `NOTES.md`,
+  `NOTIFICATIONS-DEMO.md`, `claude.png` and `chatgpt.png` (Step 03 evidence, not source),
+  `node_modules/`, `.wrangler/`, `dist/`, `.dev.vars`. **Renamed:** `package.json` name, both
+  `package-lock.json` name fields, `wrangler.jsonc` name and `SERVER_INFO.name` →
+  `learn-mcp-step-04`. **`compatibility_date`:** `2026-12-10` → `2026-12-12` (current UTC).
+  `worker-configuration.d.ts` was copied and regenerated by `wrangler types`; its only change
+  is the generated line's date (`workerd@1.20261207.1 2026-12-10` → `2026-12-12`).
+  **Dependencies:** `npm.cmd ci` from the copied lockfile restored the same 194 pinned
+  packages (no version changed, no new dependency); the usual three install-script warnings
+  were left unapproved because the binaries were already present. **Results:**
+  `npm.cmd test` → `Test Files 1 passed (1)`, `Tests 63 passed (63)`; `npm.cmd run typecheck`
+  (`wrangler types && tsc`) → exit 0. **TEMPORARY:** `wrangler.jsonc` still carries Step 03's
+  `NOTES` namespace ID (`fbec0e0724a04de3b3d9b137ac8f848c`) so the local Miniflare tests run;
+  it is commented as temporary and must be replaced with `learn-mcp-step-04-notes` before
+  deploy. **Not done, by instruction:** no `cf migrate`, no Vite conversion, no Cloudflare
+  resource, secret, deploy, commit, tag or push. `git status`: clean except the untracked root
+  `package.json`/`package-lock.json` and the new untracked `step-04-auth/` files.
 - **2026-12-11 22:25 UTC — Step 03 test note deleted; production KV empty.** With the
   learner's explicit confirmation, called `delete_note` on
   `17ae494a-5be0-4fab-af15-ee36f89e5f3f` through the deployed endpoint; it returned
