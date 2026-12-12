@@ -13,6 +13,11 @@ export default defineConfig({
 			NOTES: bindings.kv({
 				id: "fbec0e0724a04de3b3d9b137ac8f848c",
 			}),
+			// Auth data only (users, sessions, OAuth clients). Business data lives
+			// in Neon from step 5 on; notes stay in KV.
+			AUTH_DB: bindings.d1({
+				id: "3d8264ab-611b-4359-ae9b-bbb8cbafb57b",
+			}),
 		},
 	},
 });

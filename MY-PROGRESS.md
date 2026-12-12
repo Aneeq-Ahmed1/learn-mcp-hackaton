@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-12 22:19 UTC - Step 04 Gate 3 PASSED: `cf migrate` plus the Vite plugin conversion is done. The Worker now uses `cf` 1.1.0, a typed `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`, `NOTES` still the TEMPORARY Step 03 namespace), `vite.config.ts` and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are gone. **63/63 tests and typecheck exit 0.** Status, snapshot and watches corrected to match the verified Git state; the session log is unchanged.
-**Current step:** Step 04 - **the Wrangler-to-`cf` migration is complete and verified; authentication code has not started.** Step 03 is complete: committed `721fb52`, annotated tag `step-03-done` (tag object `6c65519`, peels to `721fb52`) pushed, and the learner's merge with `upstream/main` is `6fc0119`. Step 04's plain copy is `85810fa`; Gate 3's preparation update is `51c8b46`; Gate 3 itself is unstaged and ready for the learner's review.
-**Next task:** The learner reviews the Gate 3 diff and commits it in GitHub Desktop (no tag). Then the next gate starts the Step 04 auth work with a plan first; the step still needs its own `learn-mcp-step-04-notes` KV namespace and `learn-mcp-step-04-auth` D1 database, created only when the learner approves.
+**Last updated:** 2026-12-12 22:45 UTC - Step 04 Gate 5 PASSED: the `learn-mcp-step-04-auth` D1 database was created in the account and bound as `AUTH_DB` in `cloudflare.config.ts`. There is nothing to migrate yet (Better Auth's schema belongs to the next prompt), so no migration was applied. **63/63 tests and typecheck exit 0**, tree otherwise clean, nothing deployed, committed, tagged or pushed.
+**Current step:** Step 04 - **the Worker is migrated to `cf` and now has its own D1 database; authentication code has not started.** Step 03 is complete (commit `721fb52`, tag `step-03-done`). Step 04's plain copy is `85810fa`, Gate 3's preparation update is `51c8b46`, and Gate 3's migration is committed and pushed as `7fa9b67` = `HEAD` = `origin/main`. Gate 4's plan and the version/D1 prechecks are done; Gate 5 created the D1 database and added the `AUTH_DB` binding.
+**Next task:** The learner reviews Gate 4/5's working-tree changes (only `step-04-auth/cloudflare.config.ts` and this file) and commits them in GitHub Desktop (no tag). Then Gate 6 = README prompt 4: install the pinned Better Auth packages (1.7.30), configure `mcp()`, `jwt()`, `cimd()` and `organization()`, then generate and apply the schema **`--local` first**. The `learn-mcp-step-04-notes` KV namespace is still missing and must exist before any deploy.
 
 ## Snapshot
 
@@ -14,7 +14,7 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `51c8b46` "docs: record Step 04 Gate 3 preparation" (the learner's commit; both the same) |
+| HEAD / `origin/main` | `7fa9b67` "step-04: migrate to Cloudflare CLI and Vite" (the learner's commit; both the same, 0 ahead / 0 behind) |
 | Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b`; `step-03-done` → `721fb52` (all pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
 | Wrangler / `cf` | Steps 01 to 03 still use Wrangler 4.172.0 (and the repo root has the readiness-check Wrangler only). Step 04 now uses **`cf` 1.1.0** with Cloudflare's Vite plugin 2.0.3 and Vite 8.4.2; `cf deploy`, `cf d1 create`, `cf d1 migrations apply` and `cf workers secrets update` match the Step 04 README and AGENTS.md. |
@@ -22,18 +22,15 @@
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
 | Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64`; tools `list_notes`, `get_note`, `create_note`, `delete_note`; 39/39 tests, tested in Claude and ChatGPT 2026-12-09; production KV empty |
 | Step 03 (live) | `learn-mcp-step-03` → `https://learn-mcp-step-03.dabros031.workers.dev/mcp`; Version ID `25d9cbee-a858-435f-9647-f03e1cc4b83b`; deployed 2026-12-10 21:14:11 UTC; `compatibility_date` `2026-12-10`; KV binding `NOTES` → `learn-mcp-step-03-notes`, ID `fbec0e0724a04de3b3d9b137ac8f848c`; four tools plus `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications; **63/63 tests pass**, typecheck exit 0; live read-only checks passed; client screenshots in place; client-test note deleted 2026-12-11, so production KV is empty (`count: 0`) |
-| Step 04 (migration) | `step-04-auth/` is the Step 03 scaffold on the Cloudflare CLI: `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`, `NOTES` still the TEMPORARY Step 03 namespace ID), `vite.config.ts`, `cf` scripts and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are removed; Worker/project `learn-mcp-step-04`; **63/63 tests, typecheck exit 0**; no own KV or D1 yet and not deployed |
+| Step 04 (migration + D1) | `step-04-auth/` is the Step 03 scaffold on the Cloudflare CLI: `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`; `NOTES` still the TEMPORARY Step 03 namespace; **`AUTH_DB` → `learn-mcp-step-04-auth`**, D1 `3d8264ab-611b-4359-ae9b-bbb8cbafb57b`, created 2026-12-12 22:44:27 UTC, 0 tables, region WEUR), `vite.config.ts`, `cf` scripts and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are removed; Worker/project `learn-mcp-step-04`; **63/63 tests, typecheck exit 0**; no own KV yet, no migrations applied, not deployed |
 
-Working tree: `HEAD` = `origin/main` = `51c8b46`; Steps 00 to 03 are committed and
-tagged (`step-00-done` … `step-03-done`), Step 04's plain copy is `85810fa`, and the
-Gate 3 preparation update is `51c8b46`. The two root Wrangler files (`package.json`,
-`package-lock.json`) stay untracked by design and are ignored locally through
-`.git/info/exclude`; they were not changed, deleted or committed, and `.gitignore` is
-untouched. Gate 3's changes in `step-04-auth/` are unstaged: modified `package.json`,
-`package-lock.json`, `tsconfig.json`, `vitest.config.ts` and `test/mcp.spec.ts`; deleted
-`wrangler.jsonc` and `worker-configuration.d.ts`; new `cloudflare.config.ts` and
-`vite.config.ts`. Its `node_modules/` and `.cloudflare/` are gitignored. This
-`MY-PROGRESS.md` edit is its only root change.
+Working tree: `HEAD` = `origin/main` = `7fa9b67` (0 ahead / 0 behind); Steps 00 to 03
+are committed and tagged (`step-00-done` … `step-03-done`). The two root Wrangler files
+(`package.json`, `package-lock.json`) stay untracked by design and are ignored locally
+through `.git/info/exclude`; they were not changed, deleted or committed, and `.gitignore`
+is untouched. Gate 5's changes are unstaged: `step-04-auth/cloudflare.config.ts` (the new
+`AUTH_DB` D1 binding) and this `MY-PROGRESS.md`. No other Step 04 file changed;
+`node_modules/`, `.cloudflare/` and any local D1 state are gitignored.
 
 ## Step 00 — readiness check (complete)
 
@@ -160,6 +157,10 @@ Cloudflare Workers.
   The `NOTES` KV binding still points at Step 03's namespace **only so the local
   Miniflare tests run**; it is marked TEMPORARY and must be replaced with
   `learn-mcp-step-04-notes` before any deploy.
+- **Step 04 D1 binding (Gate 5, 2026-12-12):** bound by **database ID**
+  (`bindings.d1({ id: "3d8264ab-…" })`), mirroring the existing `bindings.kv({ id: … })`
+  style and keeping the binding stable if the database is renamed. D1 holds auth data
+  only; notes stay in KV and business data moves to Neon at step 5.
 
 ## Environment notes
 
@@ -208,12 +209,23 @@ Cloudflare Workers.
   Miniflare KV. They cover the four tools, the resource template and reads, the prompt, and
   the exact notification moments. Re-run `npm.cmd test` after any source change before
   committing.
-- **Step 04 migration is complete but the step is not built yet:** the Worker now uses
-  `cf` 1.1.0, `cloudflare.config.ts`, Vite and `config: true` tests, and `wrangler.jsonc`
-  is gone. The `NOTES` binding still points at Step 03's namespace **only so local
-  Miniflare tests run**; it is marked TEMPORARY in `cloudflare.config.ts` and must be
-  replaced with `learn-mcp-step-04-notes` before any deploy. No D1 database, auth code or
-  deploy yet; do not write notes through this step until it has its own resources.
+- **Step 04 has its own D1 database but no auth code yet:** `learn-mcp-step-04-auth` →
+  `3d8264ab-611b-4359-ae9b-bbb8cbafb57b` (created 2026-12-12 22:44:27 UTC, 0 tables,
+  region `WEUR`, read replication disabled), bound as `AUTH_DB` in
+  `cloudflare.config.ts`. **No migrations exist yet** — Better Auth's schema is generated
+  in prompt 4 — so `cf d1 migrations list/apply` has nothing to act on; when it does, use
+  `--local` first, because `cf d1 migrations apply` writes remote by default. The `NOTES`
+  binding still points at Step 03's namespace **only so local Miniflare tests run**; it is
+  marked TEMPORARY and must be replaced with `learn-mcp-step-04-notes` before any deploy.
+  Do not write notes through this step until it has its own KV.
+- **Cloudflare auth is an OAuth login, not an API token:** `cf auth login` succeeded on
+  2026-12-12 22:42 UTC for `dabros031@gmail.com` (account
+  `e5a0d4953ff93761549d8ebb5ed339f1`). The OS keyring is unavailable, so the credential is
+  stored in plaintext at
+  `C:\Users\D-A Bros\AppData\Roaming\xdg.config\cloudflare\config\default.json`, outside
+  the repo. It expires about an hour after login (`2026-12-12T23:42:31Z`); when a command
+  reports `No authentication token found`, run `cf auth login` again. Never copy that file
+  into the repo.
 - **Step 03 local KV state lives in `step-03-resources-and-prompts/.wrangler/state/v3`:**
   created by `wrangler dev --local`, gitignored, and separate from the live namespace and the
   Vitest storage. It still holds one older local test note (`83571457-…`); never stage it.
@@ -344,7 +356,7 @@ Cloudflare Workers.
      `step-03-done` (tag object `6c65519`) peels to `721fb52` and is on `origin`; the
      learner's merge with `upstream/main` is `6fc0119`; form submission is not visible from
      the repository.
-5. **Step 04: Auth (Better Auth + D1)** (in progress; `cf` migration complete, auth not started).
+5. **Step 04: Auth (Better Auth + D1)** (in progress; own D1 created and bound, auth not started).
    - ~~Gate 1: verify the fork includes the `cf` 1.0 migration and Step 04's updated README~~
      Done (2026-12-12): `923eb7d` is an ancestor of `HEAD`; `upstream/main` is `5a2e6d0`
      and the fork is 0 behind it; `step-04-auth/README.md` blob `37bf62e8…` matches
@@ -363,9 +375,63 @@ Cloudflare Workers.
      assertion the new `exports.default` type needs. **63/63 tests, typecheck exit 0.**
      `NOTES` is still the TEMPORARY Step 03 namespace ID, clearly marked. No deploy,
      resource, secret, commit, tag or push.
+   - ~~Gate 4: plan the auth (README prompt 2) and run the read-only prechecks~~ Done
+     (2026-12-12 22:35 UTC): plan covered the resource-server/OAuth shape, `mcp()` +
+     `jwt()` + `cimd()` + `organization()`, CIMD vs DCR per client, D1 schema and migration
+     order, per-user KV keys, the admin-only tool and the test plan. Prechecks: the three
+     Better Auth packages are all **1.7.30** with compatible peers (`zod ^4.6.6`,
+     `better-call ~1.4.5`, `@better-auth/core ^1.7.30`), and `cf` was not authenticated
+     yet. No files changed.
+   - ~~Gate 5: create the D1 database and bind it (README prompt 3), local only~~ Done
+     (2026-12-12 22:44 UTC): `cf auth login` (OAuth; the learner approved in the browser),
+     `cf whoami` OK and `cf d1 list` → **0 databases**. `cf d1 create --name
+     learn-mcp-step-04-auth` → `3d8264ab-611b-4359-ae9b-bbb8cbafb57b` (0 tables, `WEUR`).
+     Added `AUTH_DB: bindings.d1({ id: … })` to `cloudflare.config.ts`; the KV `NOTES`
+     binding was not touched. No `migrations/` folder exists, so no migration was applied
+     (Better Auth's schema is prompt 4). `npm.cmd run typecheck` exit 0 and `npm.cmd test`
+     → 63/63. No deploy, secret, remote migration, commit, tag or push.
 
 ## Session log (newest first, never delete)
 
+- **2026-12-12 22:45 UTC — Step 04 Gate 5 PASSED (D1 database created and bound).**
+  Re-read `AGENTS.md`, this file and README prompt 3. `cf auth login` (OAuth device flow;
+  the learner approved in the browser) → `cf whoami` `authenticated: true`,
+  `tokenValid: true`, `dabros031@gmail.com`, account `e5a0d495…`; the OS keyring was
+  unavailable, so the credential is plaintext outside the repo. `cf d1 list` → `[]`,
+  `total_count: 0`. `cf d1 create learn-mcp-step-04-auth` first failed
+  (`Unknown command: learn-mcp-step-04-auth`), and `cf d1 create --help` showed the name is
+  a flag; `cf d1 create --name learn-mcp-step-04-auth` → uuid
+  `3d8264ab-611b-4359-ae9b-bbb8cbafb57b`, name `learn-mcp-step-04-auth`, created
+  `2026-12-12T22:44:27.898Z`, 0 tables, 8,192 bytes, region `WEUR`, read replication
+  `disabled`, jurisdiction `null`. Added `AUTH_DB: bindings.d1({ id: "3d8264ab-…" })` to
+  `cloudflare.config.ts`; the TEMPORARY `NOTES` KV binding was left untouched. **Migrations:**
+  no `migrations/` folder exists and `cf d1 migrations list … --local` reports "No
+  migrations directory", so nothing was applied — correct, because README prompt 3 defers
+  Better Auth's schema to prompt 4. **Verification:** `npm.cmd run typecheck` →
+  `cf workers types` wrote `.cloudflare/types/index.d.ts`, `tsc` exit 0 (the `AUTH_DB` type
+  is inferred from the config); `npm.cmd test` → 1 file, **63/63 passing**; `git status`
+  shows only `M step-04-auth/cloudflare.config.ts` and `M MY-PROGRESS.md`, with the root
+  package files still clean and no untracked files. **Not done, by instruction:** no
+  deploy, remote migration, secret, KV change, install, commit, tag or push.
+- **2026-12-12 22:35 UTC — Step 04 Gate 4 (auth plan + read-only prechecks), no files changed.**
+  Read `AGENTS.md`, this file, the full Step 04 README, the `build-mcp-server` auth
+  reference and Better Auth's MCP, JWT, organization, CIMD and database docs. Plan: one
+  Worker as OAuth resource server and authorization server (`/api/auth/*`, `/mcp`, and the
+  well-known discovery documents); `mcp()` (never alongside `oauthProvider()`),
+  `jwt({ disableSettingJwtHeader: true })`, `cimd()` with a Workers transport and
+  `organization()`; `disabledPaths: ["/token"]`; D1 auth-only; identity from the verified
+  token with the role re-read per request; KV keys
+  `org:<orgId>:user:<userId>:note:<noteId>`; an admin-only `list_company_members` with a
+  403-style tool error; CIMD first, DCR off. **Prechecks:** `npm view` confirmed
+  `better-auth` 1.7.30, `@better-auth/mcp` 1.7.30 and `@better-auth/cimd` 1.7.30 (latest;
+  the beta line is 1.8.0-beta.13) with peers `better-auth ^1.7.30`,
+  `better-call ~1.4.5`, `@better-auth/core ^1.7.30` and
+  `@better-auth/oauth-provider ^1.7.30`; `zod ^4.6.6` is satisfied by the installed 4.6.7,
+  and `@modelcontextprotocol/server@2.4.0` must stay because `agents@0.35.1` peer-pins it
+  (latest 2.5.0 must not replace it). Better Auth's docs confirm `database: env.DB` works
+  for D1, so no `kysely-d1` is needed. Open risks: whether `npx auth generate` can run
+  against a `cloudflare:workers` config; the Workers CIMD transport; duplicate Zod
+  (`ZodLazy is not a constructor`); D1 migrations writing remote by default.
 - **2026-12-12 22:15 UTC — Step 04 Gate 3 PASSED (`cf` 1.1.0 + Vite migration).**
   Re-read `AGENTS.md`, this file and the full Step 04 README; verified `HEAD` =
   `origin/main` = `51c8b46`, a clean tree, and the root `package.json`/`package-lock.json`
