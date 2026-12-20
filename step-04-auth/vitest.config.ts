@@ -10,4 +10,9 @@ export default defineConfig({
       config: true,
     }),
   ],
+  // The resolver's Node-only tests run under vitest.node.config.ts, because
+  // node:dns, node:https and node:http do not exist in the Workers runtime.
+  test: {
+    include: ["test/**/*.spec.ts"],
+  },
 });

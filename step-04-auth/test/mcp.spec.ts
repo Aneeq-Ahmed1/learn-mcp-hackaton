@@ -1,12 +1,23 @@
-import { env, exports } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { handler } from "../src/index";
+import { createExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import migrationSql from "../migrations/0001_better-auth.sql?raw";
+import rateLimitSql from "../migrations/0002_rate-limit.sql?raw";
+import worker, { handler } from "../src/index";
+import { createAuth } from "../src/auth";
 
-// The MCP endpoint the Worker exposes. `exports.default.fetch()` calls the real
-// default export from src/index.ts, so the module-level handler, the per-request
-// McpServer factory, the `/mcp` route and the `cloudflare:workers` env binding
-// all run exactly as they do in production.
-const MCP_URL = "https://example.workers.dev/mcp";
+// The MCP endpoint the Worker exposes. Every test goes through the real default
+// export and its env, so routing, token verification, the membership lookup,
+// the per-request McpServer factory and KV bindings all run as in production.
+const BASE_URL = "https://example.workers.dev";
+const MCP_URL = `${BASE_URL}/mcp`;
+const RESOURCE_METADATA_URL = `${BASE_URL}/.well-known/oauth-protected-resource/mcp`;
+const SECRET = "test-only-secret-with-at-least-32-chars";
+const CIMD_SECRET = "test-only-cimd-resolver-secret-32-chars";
+const CIMD_URL = "https://resolver.example/resolve";
+const CALLBACK = "https://client.example/callback";
+const CLIENT_NAME = "Stockroom test client";
+const PASSWORD = "correct-horse-battery-staple";
 const ACCEPT = "application/json, text/event-stream";
 
 // Miniflare's test dispatch does not synthesise a Host header, and the handler
@@ -36,6 +47,11 @@ type JsonSchema = {
   required?: string[];
 };
 
+type SecurityScheme = {
+  type: string;
+  scopes?: string[];
+};
+
 type Tool = {
   name: string;
   title?: string;
@@ -48,6 +64,8 @@ type Tool = {
     idempotentHint?: boolean;
     openWorldHint?: boolean;
   };
+  securitySchemes?: SecurityScheme[];
+  _meta?: Record<string, unknown>;
 };
 
 // Every tool result shares this shape; each tool fills the fields it returns.
@@ -59,6 +77,12 @@ type Structured = {
   deleted?: boolean;
   id?: string;
   title?: string;
+  members?: Array<{
+    userId: string;
+    name: string;
+    email: string;
+    role: string;
+  }>;
 };
 
 type JsonRpcResult = {
@@ -72,6 +96,7 @@ type JsonRpcResult = {
   prompts?: PromptEntry[];
   description?: string;
   messages?: PromptMessage[];
+  _meta?: Record<string, unknown>;
 };
 
 // What `resources/list` and `resources/templates/list` advertise, and what
@@ -117,32 +142,399 @@ type PromptMessage = {
 
 type JsonRpcReply = {
   jsonrpc: "2.0";
-  id: number;
+  id?: number | null;
   result?: JsonRpcResult;
   error?: { code: number; message: string };
 };
 
-type Reply = { status: number; body: JsonRpcReply };
+type Reply = { status: number; body: JsonRpcReply; headers: Headers };
 
-let nextRequestId = 1;
+type RpcOptions = {
+  token?: string;
+  omitAuth?: boolean;
+};
 
-/** Sends one JSON-RPC request to the Worker and unwraps the response body. */
-async function rpc(
-  method: string,
-  params: Record<string, unknown>,
-  id = nextRequestId++,
-): Promise<Reply> {
-  // The Worker always exports its default handler; cf's generated loopback
-  // types make the export optional, so assert it here.
-  const response = await exports.default!.fetch(MCP_URL, {
+type AuthUser = {
+  email: string;
+  password: string;
+  cookie: string;
+  userId: string;
+};
+
+type Caller = AuthUser & {
+  token: string;
+  orgId: string;
+};
+
+let clientId: string;
+let owner: Caller;
+let member: Caller;
+let admin: Caller;
+let labelCounter = 0;
+let flowCounter = 0;
+let ipCounter = 0;
+
+function testEnv(overrides: Partial<Env> = {}): Env {
+  return {
+    AUTH_DB: env.AUTH_DB,
+    NOTES: env.NOTES,
+    BETTER_AUTH_URL: BASE_URL,
+    BETTER_AUTH_SECRET: SECRET,
+    CIMD_RESOLVER_URL: CIMD_URL,
+    CIMD_RESOLVER_SECRET: CIMD_SECRET,
+    ...overrides,
+  };
+}
+
+// Each test call gets its own client IP so the database-backed sign-in limiter
+// only counts what a test explicitly sends, never the test suite's setup.
+function nextIp(): string {
+  ipCounter += 1;
+  return `10.${(ipCounter >> 16) & 255}.${(ipCounter >> 8) & 255}.${
+    ipCounter & 255
+  }`;
+}
+
+async function call(
+  path: string,
+  init: RequestInit<IncomingRequestCfProperties> = {},
+) {
+  const headers = new Headers(init.headers);
+  if (!headers.has("cf-connecting-ip")) {
+    headers.set("cf-connecting-ip", nextIp());
+  }
+  return worker.fetch(
+    new Request(`${BASE_URL}${path}`, { ...init, headers }),
+    testEnv(),
+    createExecutionContext(),
+  );
+}
+
+function postForm(
+  path: string,
+  fields: Record<string, string>,
+  cookie?: string,
+  extraHeaders: Record<string, string> = {},
+) {
+  const headers: Record<string, string> = {
+    "content-type": "application/x-www-form-urlencoded",
+    accept: "text/html",
+    origin: BASE_URL,
+    ...extraHeaders,
+  };
+  if (cookie) headers.cookie = cookie;
+  return call(path, {
+    method: "POST",
+    headers,
+    body: new URLSearchParams(fields).toString(),
+  });
+}
+
+function getPage(path: string, cookie?: string) {
+  const headers: Record<string, string> = { accept: "text/html" };
+  if (cookie) headers.cookie = cookie;
+  return call(path, { headers });
+}
+
+function jsonPost(path: string, body: unknown, cookie?: string) {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    accept: "application/json",
+    origin: BASE_URL,
+  };
+  if (cookie) headers.cookie = cookie;
+  return call(path, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
+function locationOf(response: Response): URL {
+  const value = response.headers.get("location");
+  if (!value) throw new Error("expected a Location header");
+  return new URL(value, BASE_URL);
+}
+
+function cookieOf(response: Response): string {
+  const cookie = response.headers
+    .getSetCookie()
+    .find((entry) => entry.includes(".session_token="))
+    ?.split(";")[0];
+  if (!cookie) throw new Error("expected a session cookie");
+  return cookie;
+}
+
+function base64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const part = token.split(".")[1];
+  if (!part) throw new Error("expected a JWT");
+  const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  return JSON.parse(atob(padded)) as Record<string, unknown>;
+}
+
+async function newUser(label: string): Promise<AuthUser> {
+  labelCounter += 1;
+  const email = `${label}-${labelCounter}@example.com`;
+  const signUp = await jsonPost("/api/auth/sign-up/email", {
+    name: `${label} learner`,
+    email,
+    password: PASSWORD,
+  });
+  expect(signUp.status).toBe(200);
+  const signIn = await jsonPost("/api/auth/sign-in/email", {
+    email,
+    password: PASSWORD,
+  });
+  expect(signIn.status).toBe(200);
+  const body = (await signIn.json()) as { user?: { id?: string } };
+  if (!body.user?.id) throw new Error("sign-in returned no user ID");
+  return {
+    email,
+    password: PASSWORD,
+    cookie: cookieOf(signIn),
+    userId: body.user.id,
+  };
+}
+
+// Starts a real authorization request the way an MCP client does: no session,
+// PKCE S256, and the MCP resource it wants a token for.
+async function authorizeFor(state: string) {
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: CALLBACK,
+    response_type: "code",
+    code_challenge: base64url(new Uint8Array(digest)),
+    code_challenge_method: "S256",
+    state,
+    resource: MCP_URL,
+  });
+  const response = await call(`/api/auth/oauth2/authorize?${params}`, {
+    headers: { accept: "text/html" },
+  });
+  const loginUrl = locationOf(response);
+  expect(loginUrl.pathname).toBe("/login");
+  return { signedQuery: loginUrl.search.slice(1), verifier };
+}
+
+function redeemCode(code: string, verifier: string) {
+  return call("/api/auth/oauth2/token", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      accept: "application/json",
+      origin: BASE_URL,
+    },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: CALLBACK,
+      client_id: clientId,
+      code_verifier: verifier,
+    }).toString(),
+  });
+}
+
+// Runs the whole browser flow the Worker owns and returns a real OAuth access
+// token. `organizationId` picks an existing company; without it, the flow
+// creates a new one named by `companyName`.
+async function mintAccessToken(
+  user: Pick<AuthUser, "email" | "password">,
+  options: { organizationId?: string; companyName?: string } = {},
+): Promise<{ token: string; claims: Record<string, unknown> }> {
+  flowCounter += 1;
+  const { signedQuery, verifier } = await authorizeFor(`mcp-state-${flowCounter}`);
+  const login = await postForm("/login", {
+    email: user.email,
+    password: user.password,
+    oauth_query: signedQuery,
+  });
+  expect(login.status).toBe(302);
+  const sessionCookie = cookieOf(login);
+  const selectUrl = locationOf(login);
+  expect(selectUrl.pathname).toBe("/select-company");
+
+  const selectFields: Record<string, string> = {
+    oauth_query: selectUrl.search.slice(1),
+  };
+  if (options.organizationId) {
+    selectFields.organization_id = options.organizationId;
+  } else {
+    labelCounter += 1;
+    selectFields.name = options.companyName ?? `Test Company ${labelCounter}`;
+  }
+  const select = await postForm("/select-company", selectFields, sessionCookie);
+  expect(select.status).toBe(302);
+  const consentUrl = locationOf(select);
+  expect(consentUrl.pathname).toBe("/consent");
+
+  const consent = await postForm(
+    "/consent",
+    { oauth_query: consentUrl.search.slice(1), decision: "allow" },
+    sessionCookie,
+  );
+  expect(consent.status).toBe(302);
+  const callback = locationOf(consent);
+  expect(`${callback.origin}${callback.pathname}`).toBe(CALLBACK);
+  const code = callback.searchParams.get("code");
+  if (!code) throw new Error("no authorization code");
+
+  const tokenResponse = await redeemCode(code, verifier);
+  expect(tokenResponse.status).toBe(200);
+  const tokens = (await tokenResponse.json()) as { access_token: string };
+  return {
+    token: tokens.access_token,
+    claims: decodeJwtPayload(tokens.access_token),
+  };
+}
+
+async function addMember(
+  userId: string,
+  organizationId: string,
+  role: string,
+): Promise<void> {
+  await env.AUTH_DB.prepare(
+    "insert into member (id, organizationId, userId, role, createdAt) values (?, ?, ?, ?, ?)",
+  )
+    .bind(crypto.randomUUID(), organizationId, userId, role, new Date().toISOString())
+    .run();
+}
+
+// Creates a user whose first authorization creates a company, making them its
+// owner. This is the caller most existing notes tests use.
+async function createCaller(label: string, companyName: string): Promise<Caller> {
+  const user = await newUser(label);
+  const { token, claims } = await mintAccessToken(user, { companyName });
+  const orgId = typeof claims.org_id === "string" ? claims.org_id : "";
+  if (!orgId) throw new Error("the access token did not carry org_id");
+  return { ...user, token, orgId };
+}
+
+// Adds a new user to an existing company with the given role, then runs the
+// OAuth flow for that company so the token's org_id names it.
+async function addUserToOrg(
+  label: string,
+  organizationId: string,
+  role: string,
+): Promise<Caller> {
+  const user = await newUser(label);
+  await addMember(user.userId, organizationId, role);
+  const { token, claims } = await mintAccessToken(user, { organizationId });
+  const orgId = typeof claims.org_id === "string" ? claims.org_id : "";
+  expect(orgId).toBe(organizationId);
+  return { ...user, token, orgId };
+}
+
+async function mintCustomToken(
+  overrides: Record<string, unknown>,
+  options: { remove?: string[]; from?: string } = {},
+): Promise<string> {
+  const claims = { ...decodeJwtPayload(options.from ?? owner.token) };
+  for (const key of options.remove ?? []) delete claims[key];
+  Object.assign(claims, overrides);
+  const auth = createAuth(testEnv());
+  const result = (await auth.api.signJWT({
+    body: { payload: claims },
+  })) as { token: string };
+  return result.token;
+}
+
+beforeAll(async () => {
+  await env.AUTH_DB.exec(migrationSql);
+  await env.AUTH_DB.exec(rateLimitSql);
+
+  const bootstrap = await newUser("bootstrap");
+  const createClient = await call("/api/auth/oauth2/create-client", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      accept: ACCEPT,
-      host: HOST,
+      accept: "application/json",
+      origin: BASE_URL,
+      cookie: bootstrap.cookie,
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+    body: JSON.stringify({
+      client_name: CLIENT_NAME,
+      redirect_uris: [CALLBACK],
+      token_endpoint_auth_method: "none",
+    }),
   });
+  expect(createClient.status).toBe(201);
+  const created = (await createClient.json()) as { client_id: string };
+  clientId = created.client_id;
+
+  owner = await createCaller("owner", "Owner Trading");
+  // Two more members of the owner's company, one ordinary member and one
+  // admin, so the role checks run against real membership rows.
+  member = await addUserToOrg("member", owner.orgId, "member");
+  admin = await addUserToOrg("admin", owner.orgId, "admin");
+});
+
+let nextRequestId = 1;
+
+/** Sends one authenticated modern JSON-RPC request and unwraps the response. */
+async function rpc(
+  method: string,
+  params: Record<string, unknown>,
+  options: RpcOptions = {},
+): Promise<Reply> {
+  const id = nextRequestId++;
+  const meta =
+    typeof params._meta === "object" &&
+    params._meta !== null &&
+    !Array.isArray(params._meta)
+      ? (params._meta as Record<string, unknown>)
+      : {};
+  const methodParams: Record<string, unknown> = {
+    ...params,
+    _meta: {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      ...meta,
+    },
+  };
+
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    accept: ACCEPT,
+    host: HOST,
+    "mcp-protocol-version": "2026-07-28",
+    "mcp-method": method,
+  };
+  if (!options.omitAuth) {
+    headers.authorization = `Bearer ${options.token ?? owner.token}`;
+  }
+  // SEP-2243: the Mcp-Name header must mirror the body field for these methods.
+  const nameField =
+    method === "tools/call" || method === "prompts/get"
+      ? "name"
+      : method === "resources/read"
+        ? "uri"
+        : undefined;
+  if (nameField) {
+    const value = methodParams[nameField];
+    if (typeof value === "string") headers["mcp-name"] = value;
+  }
+
+  const response = await worker.fetch(
+    new Request(MCP_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params: methodParams }),
+    }),
+    testEnv(),
+    createExecutionContext(),
+  );
 
   const text = await response.text();
   const contentType = response.headers.get("content-type") ?? "";
@@ -164,18 +556,23 @@ async function rpc(
     );
   }
 
-  return { status: response.status, body: JSON.parse(payload) as JsonRpcReply };
+  return {
+    status: response.status,
+    body: JSON.parse(payload) as JsonRpcReply,
+    headers: response.headers,
+  };
 }
 
 function callTool(
   name: string,
   args: Record<string, unknown> = {},
+  options: RpcOptions = {},
 ): Promise<Reply> {
-  return rpc("tools/call", { name, arguments: args });
+  return rpc("tools/call", { name, arguments: args }, options);
 }
 
-async function listTools(): Promise<Tool[]> {
-  const { body } = await rpc("tools/list", {});
+async function listTools(options: RpcOptions = {}): Promise<Tool[]> {
+  const { body } = await rpc("tools/list", {}, options);
   const tools = body.result?.tools;
   if (!tools) {
     throw new Error("tools/list returned no tools");
@@ -199,8 +596,10 @@ function resourceUri(id: string): string {
   return `note://${id}`;
 }
 
-async function listResources(): Promise<ResourceEntry[]> {
-  const { body } = await rpc("resources/list", {});
+async function listResources(
+  options: RpcOptions = {},
+): Promise<ResourceEntry[]> {
+  const { body } = await rpc("resources/list", {}, options);
   const resources = body.result?.resources;
   if (!resources) {
     throw new Error("resources/list returned no resources array");
@@ -208,8 +607,10 @@ async function listResources(): Promise<ResourceEntry[]> {
   return resources;
 }
 
-async function listResourceTemplates(): Promise<ResourceTemplateEntry[]> {
-  const { body } = await rpc("resources/templates/list", {});
+async function listResourceTemplates(
+  options: RpcOptions = {},
+): Promise<ResourceTemplateEntry[]> {
+  const { body } = await rpc("resources/templates/list", {}, options);
   const templates = body.result?.resourceTemplates;
   if (!templates) {
     throw new Error("resources/templates/list returned no templates array");
@@ -217,12 +618,12 @@ async function listResourceTemplates(): Promise<ResourceTemplateEntry[]> {
   return templates;
 }
 
-function readResource(uri: string): Promise<Reply> {
-  return rpc("resources/read", { uri });
+function readResource(uri: string, options: RpcOptions = {}): Promise<Reply> {
+  return rpc("resources/read", { uri }, options);
 }
 
-async function listPrompts(): Promise<PromptEntry[]> {
-  const { body } = await rpc("prompts/list", {});
+async function listPrompts(options: RpcOptions = {}): Promise<PromptEntry[]> {
+  const { body } = await rpc("prompts/list", {}, options);
   const prompts = body.result?.prompts;
   if (!prompts) {
     throw new Error("prompts/list returned no prompts array");
@@ -230,8 +631,15 @@ async function listPrompts(): Promise<PromptEntry[]> {
   return prompts;
 }
 
-function getPrompt(args: Record<string, unknown> = {}): Promise<Reply> {
-  return rpc("prompts/get", { name: "summarize_notes", arguments: args });
+function getPrompt(
+  args: Record<string, unknown> = {},
+  options: RpcOptions = {},
+): Promise<Reply> {
+  return rpc(
+    "prompts/get",
+    { name: "summarize_notes", arguments: args },
+    options,
+  );
 }
 
 function messagesOf(reply: Reply): PromptMessage[] {
@@ -246,6 +654,15 @@ function textOf(reply: Reply): string {
   return reply.body.result?.content?.[0]?.text ?? "";
 }
 
+function toolAuthChallengeOf(reply: Reply): string {
+  const challenges = reply.body.result?._meta?.["mcp/www_authenticate"];
+  expect(Array.isArray(challenges)).toBe(true);
+  expect(challenges).toHaveLength(1);
+  const challenge = (challenges as unknown[])[0];
+  expect(typeof challenge).toBe("string");
+  return challenge as string;
+}
+
 /**
  * Removes every key between tests. Miniflare gives the test Worker its own
  * local KV namespace (from the `NOTES` binding in cloudflare.config.ts), never the
@@ -256,9 +673,25 @@ async function clearNotes(): Promise<void> {
   await Promise.all(page.keys.map((key) => env.NOTES.delete(key.name)));
 }
 
+function notePrefixFor(caller: Pick<Caller, "orgId" | "userId">): string {
+  return `org:${caller.orgId}:user:${caller.userId}:note:`;
+}
+
+function ownerPrefix(): string {
+  return notePrefixFor(owner);
+}
+
+function ownerNoteKey(id: string): string {
+  return `${ownerPrefix()}${id}`;
+}
+
 /** Seeds notes through the real create_note tool, not by writing KV by hand. */
-async function createNote(title: string, content: string): Promise<Note> {
-  const reply = await callTool("create_note", { title, content });
+async function createNote(
+  title: string,
+  content: string,
+  options: RpcOptions = {},
+): Promise<Note> {
+  const reply = await callTool("create_note", { title, content }, options);
   expect(reply.status).toBe(200);
   expect(reply.body.error).toBeUndefined();
   expect(reply.body.result?.isError).toBeUndefined();
@@ -275,7 +708,7 @@ async function seedNotes(count: number): Promise<Note[]> {
       content: `Seeded content ${index + 1}`,
       createdAt: new Date(Date.now() + index).toISOString(),
     };
-    await env.NOTES.put(`note:${note.id}`, JSON.stringify(note), {
+    await env.NOTES.put(ownerNoteKey(note.id), JSON.stringify(note), {
       metadata: { title: note.title, createdAt: note.createdAt },
     });
     seeded.push(note);
@@ -285,18 +718,28 @@ async function seedNotes(count: number): Promise<Note[]> {
 
 beforeEach(async () => {
   await clearNotes();
+  await env.AUTH_DB.prepare("DELETE FROM rateLimit").run();
 });
 
 describe("protocol surface", () => {
-  it("exposes exactly the four notes tools", async () => {
+  it("exposes exactly the five notes and company tools", async () => {
     const tools = await listTools();
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "create_note",
       "delete_note",
       "get_note",
+      "list_company_members",
       "list_notes",
     ]);
+  });
+
+  it("declares OAuth for every tool at the top level and in _meta", async () => {
+    const expected = [{ type: "oauth2", scopes: [] }];
+    for (const tool of await listTools()) {
+      expect(tool.securitySchemes).toEqual(expected);
+      expect(tool._meta?.securitySchemes).toEqual(expected);
+    }
   });
 
   it("no longer exposes the Step 01 greet or get_time tools", async () => {
@@ -311,9 +754,14 @@ describe("protocol surface", () => {
       expect(tool.description?.trim().length ?? 0).toBeGreaterThan(20);
       expect(tool.inputSchema?.type).toBe("object");
       expect(tool.outputSchema?.type).toBe("object");
-      expect(Object.keys(tool.inputSchema?.properties ?? {}).length).toBeGreaterThan(
-        0,
-      );
+      const inputFields = Object.keys(tool.inputSchema?.properties ?? {});
+      if (tool.name === "list_company_members") {
+        // The admin tool takes no arguments: the company comes only from the
+        // verified token, so its input object must be empty.
+        expect(inputFields).toEqual([]);
+      } else {
+        expect(inputFields.length).toBeGreaterThan(0);
+      }
       expect(
         Object.keys(tool.outputSchema?.properties ?? {}).length,
       ).toBeGreaterThan(0);
@@ -364,6 +812,10 @@ describe("protocol surface", () => {
         format: "uuid",
       });
     }
+
+    const membersInput = tools.list_company_members.inputSchema;
+    expect(membersInput?.required ?? []).toEqual([]);
+    expect(Object.keys(membersInput?.properties ?? {})).toEqual([]);
   });
 
   it("advertises the expected output fields", async () => {
@@ -387,6 +839,10 @@ describe("protocol surface", () => {
       "id",
       "title",
     ]);
+    expect([...(tools.list_company_members.outputSchema?.required ?? [])].sort()).toEqual([
+      "count",
+      "members",
+    ]);
   });
 
   it("marks the read tools read-only and delete destructive", async () => {
@@ -394,6 +850,10 @@ describe("protocol surface", () => {
 
     expect(tools.list_notes.annotations?.readOnlyHint).toBe(true);
     expect(tools.get_note.annotations?.readOnlyHint).toBe(true);
+    expect(tools.list_company_members.annotations).toMatchObject({
+      readOnlyHint: true,
+      openWorldHint: false,
+    });
     expect(tools.create_note.annotations?.destructiveHint).toBe(false);
     expect(tools.delete_note.annotations).toMatchObject({
       readOnlyHint: false,
@@ -570,13 +1030,13 @@ describe("create_note", () => {
       "Ali wants a price list by Friday.",
     );
 
-    const raw = await env.NOTES.get(`note:${note.id}`);
+    const raw = await env.NOTES.get(ownerNoteKey(note.id));
     if (raw === null) {
       throw new Error("the created note was not stored in KV");
     }
     expect(JSON.parse(raw)).toEqual(note);
 
-    const stored = await env.NOTES.getWithMetadata(`note:${note.id}`);
+    const stored = await env.NOTES.getWithMetadata(ownerNoteKey(note.id));
     expect(stored.metadata).toEqual({
       title: note.title,
       createdAt: note.createdAt,
@@ -591,7 +1051,7 @@ describe("create_note", () => {
     expect(note.title).toBe("Karachi Foods");
     expect(note.content).toBe("Ali wants a price list.");
 
-    const raw = await env.NOTES.get(`note:${note.id}`);
+    const raw = await env.NOTES.get(ownerNoteKey(note.id));
     if (raw === null) {
       throw new Error("the created note was not stored in KV");
     }
@@ -636,7 +1096,7 @@ describe("create_note", () => {
     expect(reply.body.result?.structuredContent).toBeUndefined();
     expect(textOf(reply)).toContain("create_note");
     // A rejected call must not leave anything in the namespace.
-    expect((await env.NOTES.list({ prefix: "note:" })).keys).toHaveLength(0);
+    expect((await env.NOTES.list({ prefix: ownerPrefix() })).keys).toHaveLength(0);
   });
 
   it("creates ten notes in parallel with ten unique IDs", async () => {
@@ -659,7 +1119,7 @@ describe("create_note", () => {
       expect(note.title).toMatch(/^Parallel note \d+$/);
     }
 
-    const stored = await env.NOTES.list({ prefix: "note:" });
+    const stored = await env.NOTES.list({ prefix: ownerPrefix() });
     expect(stored.keys).toHaveLength(10);
   });
 });
@@ -721,7 +1181,7 @@ describe("delete_note", () => {
       title: note.title,
     });
     expect(textOf(reply)).toContain(note.title);
-    expect(await env.NOTES.get(`note:${note.id}`)).toBeNull();
+    expect(await env.NOTES.get(ownerNoteKey(note.id))).toBeNull();
   });
 
   it("makes a deleted note impossible to retrieve or list", async () => {
@@ -955,7 +1415,7 @@ describe("prompts", () => {
       "Invalid arguments for prompt summarize_notes",
     );
     // A rejected prompt must not touch the notes.
-    expect((await env.NOTES.list({ prefix: "note:" })).keys).toHaveLength(0);
+    expect((await env.NOTES.list({ prefix: ownerPrefix() })).keys).toHaveLength(0);
   });
 
   it.each([
@@ -970,17 +1430,17 @@ describe("prompts", () => {
       expect(reply.body.result).toBeUndefined();
       expect(reply.body.error?.code).toBe(-32603);
       expect(reply.body.error?.message).toContain("expected string");
-      expect((await env.NOTES.list({ prefix: "note:" })).keys).toHaveLength(0);
+      expect((await env.NOTES.list({ prefix: ownerPrefix() })).keys).toHaveLength(0);
     },
   );
 
   it("has no side effects on the notes namespace", async () => {
-    const before = await env.NOTES.list({ prefix: "note:" });
+    const before = await env.NOTES.list({ prefix: ownerPrefix() });
     expect(before.keys).toHaveLength(0);
 
     await getPrompt({ tag: "pricing" });
 
-    const after = await env.NOTES.list({ prefix: "note:" });
+    const after = await env.NOTES.list({ prefix: ownerPrefix() });
     expect(after.keys).toHaveLength(0);
   });
 });
@@ -1012,7 +1472,7 @@ describe("resource list notifications", () => {
 
     expect(changed).toHaveBeenCalledTimes(1);
     // The announcement describes a real write, which is now listed.
-    expect(await env.NOTES.get(`note:${note.id}`)).not.toBeNull();
+    expect(await env.NOTES.get(ownerNoteKey(note.id))).not.toBeNull();
     expect((await listResources()).map((resource) => resource.uri)).toContain(
       resourceUri(note.id),
     );
@@ -1029,7 +1489,7 @@ describe("resource list notifications", () => {
 
     expect(reply.body.result?.isError).toBeUndefined();
     expect(changed).toHaveBeenCalledTimes(1);
-    expect(await env.NOTES.get(`note:${note.id}`)).toBeNull();
+    expect(await env.NOTES.get(ownerNoteKey(note.id))).toBeNull();
   });
 
   it("stays quiet when create_note is rejected before writing", async () => {
@@ -1041,7 +1501,7 @@ describe("resource list notifications", () => {
 
     expect(reply.body.result?.isError).toBe(true);
     expect(changed).not.toHaveBeenCalled();
-    expect((await env.NOTES.list({ prefix: "note:" })).keys).toHaveLength(0);
+    expect((await env.NOTES.list({ prefix: ownerPrefix() })).keys).toHaveLength(0);
   });
 
   it("stays quiet when delete_note deletes nothing", async () => {
@@ -1073,6 +1533,7 @@ describe("resource list notifications", () => {
       "create_note",
       "delete_note",
       "get_note",
+      "list_company_members",
       "list_notes",
     ]);
 
@@ -1093,5 +1554,487 @@ describe("resource list notifications", () => {
 
     // One create means exactly one announcement, and nothing else.
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("access token verification", () => {
+  it("accepts a valid OAuth access token and reaches the tools", async () => {
+    const reply = await rpc("tools/list", {});
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.error).toBeUndefined();
+    expect(reply.body.result?.tools?.length).toBeGreaterThan(0);
+  });
+
+  it("rejects a request with no token and points at the discovery document", async () => {
+    const reply = await rpc("tools/list", {}, { omitAuth: true });
+
+    expect(reply.status).toBe(401);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.body.error?.message).toContain("missing authorization header");
+
+    const challenge = reply.headers.get("www-authenticate") ?? "";
+    expect(challenge).toContain("Bearer");
+    // RFC 9728: the challenge names where the client can read the resource
+    // metadata, which is how an MCP client discovers the authorization server.
+    expect(challenge).toContain(
+      `resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect(reply.headers.get("access-control-expose-headers")).toContain(
+      "WWW-Authenticate",
+    );
+
+    // The named document must really be there and describe this resource.
+    const metadata = await call("/.well-known/oauth-protected-resource/mcp");
+    expect(metadata.status).toBe(200);
+    expect((await metadata.json()) as { resource: string }).toMatchObject({
+      resource: MCP_URL,
+    });
+  });
+
+  it("answers an unauthenticated tool call with a tool error and OAuth challenge", async () => {
+    const reply = await callTool(
+      "list_company_members",
+      {},
+      { omitAuth: true },
+    );
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.error).toBeUndefined();
+    expect(reply.body.result?.isError).toBe(true);
+    expect(reply.body.result?.structuredContent).toBeUndefined();
+    expect(textOf(reply)).toContain("Authentication required");
+
+    const challenge = toolAuthChallengeOf(reply);
+    expect(challenge).toContain(`resource_metadata="${RESOURCE_METADATA_URL}"`);
+    expect(challenge).toContain('error="invalid_token"');
+    expect(challenge).toContain('error_description="');
+
+    // The advertised metadata document must really exist for this resource.
+    const metadata = await call("/.well-known/oauth-protected-resource/mcp");
+    expect(metadata.status).toBe(200);
+    expect((await metadata.json()) as { resource: string }).toMatchObject({
+      resource: MCP_URL,
+    });
+  });
+
+  it("puts the same OAuth challenge on a tool call with an invalid token", async () => {
+    const reply = await callTool("list_notes", {}, { token: "not-a-jwt" });
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.error).toBeUndefined();
+    expect(reply.body.result?.isError).toBe(true);
+    expect(textOf(reply)).toContain("Authentication required");
+
+    const challenge = toolAuthChallengeOf(reply);
+    expect(challenge).toContain(`resource_metadata="${RESOURCE_METADATA_URL}"`);
+    expect(challenge).toContain('error="invalid_token"');
+    expect(challenge).toContain('error_description="');
+  });
+
+  it("rejects a token that is not a JWT", async () => {
+    const reply = await rpc("tools/list", {}, { token: "not-a-jwt" });
+
+    expect(reply.status).toBe(401);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.headers.get("www-authenticate")).toContain(
+      'error="invalid_token"',
+    );
+  });
+
+  it("rejects a token whose signature was tampered with", async () => {
+    const [header, payload, signature] = owner.token.split(".");
+    const index = Math.floor(signature.length / 2);
+    const swapped = signature[index] === "A" ? "B" : "A";
+    const tampered = `${header}.${payload}.${signature.slice(0, index)}${swapped}${signature.slice(index + 1)}`;
+
+    const reply = await rpc("tools/list", {}, { token: tampered });
+
+    expect(reply.status).toBe(401);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.headers.get("www-authenticate")).toContain(
+      'error="invalid_token"',
+    );
+  });
+
+  it("rejects an expired token", async () => {
+    const expired = await mintCustomToken({
+      exp: Math.floor(Date.now() / 1000) - 60,
+    });
+
+    const reply = await rpc("tools/list", {}, { token: expired });
+
+    expect(reply.status).toBe(401);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.headers.get("www-authenticate")).toContain(
+      'error="invalid_token"',
+    );
+  });
+
+  it("rejects a token minted for a different audience", async () => {
+    const wrongAudience = await mintCustomToken({
+      aud: "https://other.example/mcp",
+    });
+
+    const reply = await rpc("tools/list", {}, { token: wrongAudience });
+
+    expect(reply.status).toBe(401);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.headers.get("www-authenticate")).toContain(
+      'error="invalid_token"',
+    );
+  });
+
+  it("refuses a valid token that names no company", async () => {
+    const noOrg = await mintCustomToken({}, { remove: ["org_id"] });
+
+    const reply = await rpc("tools/list", {}, { token: noOrg });
+
+    expect(reply.status).toBe(403);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.body.error?.message).toContain("company");
+  });
+
+  it("refuses a valid token that names no user", async () => {
+    const noUser = await mintCustomToken({}, { remove: ["sub"] });
+
+    const reply = await rpc("tools/list", {}, { token: noUser });
+
+    expect(reply.status).toBe(403);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.code).toBe(-32000);
+    expect(reply.body.error?.message).toContain("user");
+  });
+
+  it("stops a caller whose membership was removed after the token was issued", async () => {
+    const removed = await addUserToOrg("removed", owner.orgId, "member");
+
+    await env.AUTH_DB.prepare(
+      "delete from member where userId = ? and organizationId = ?",
+    )
+      .bind(removed.userId, owner.orgId)
+      .run();
+
+    const reply = await rpc("tools/list", {}, { token: removed.token });
+
+    expect(reply.status).toBe(403);
+    expect(reply.body.result).toBeUndefined();
+    expect(reply.body.error?.message).toContain("not a member");
+  });
+
+  it("reads the role from the membership table on every request", async () => {
+    const changing = await addUserToOrg("changing", owner.orgId, "admin");
+
+    const allowed = await callTool("list_company_members", {}, {
+      token: changing.token,
+    });
+    expect(allowed.body.result?.isError).toBeUndefined();
+    expect(allowed.body.result?.structuredContent?.members?.length).toBeGreaterThan(
+      0,
+    );
+
+    // Demote the caller in the database; the next request must see the new
+    // role even though the access token has not changed.
+    await env.AUTH_DB.prepare(
+      "update member set role = ? where userId = ? and organizationId = ?",
+    )
+      .bind("member", changing.userId, owner.orgId)
+      .run();
+    const denied = await callTool("list_company_members", {}, {
+      token: changing.token,
+    });
+    expect(denied.body.result?.isError).toBe(true);
+    expect(textOf(denied)).toContain("403 Forbidden");
+
+    // Promote them again; the same token works because the table is the
+    // source of truth, not a claim captured at consent time.
+    await env.AUTH_DB.prepare(
+      "update member set role = ? where userId = ? and organizationId = ?",
+    )
+      .bind("owner", changing.userId, owner.orgId)
+      .run();
+    const allowedAgain = await callTool("list_company_members", {}, {
+      token: changing.token,
+    });
+    expect(allowedAgain.body.result?.isError).toBeUndefined();
+  });
+
+  it("ignores a role claim added to a token", async () => {
+    // The token is validly signed, but the server never trusts a role claim:
+    // it asks the membership table instead.
+    const claimedAdmin = await mintCustomToken(
+      { role: "admin" },
+      { from: member.token },
+    );
+
+    const reply = await callTool("list_company_members", {}, {
+      token: claimedAdmin,
+    });
+
+    expect(reply.body.result?.isError).toBe(true);
+    expect(textOf(reply)).toContain("403 Forbidden");
+  });
+
+  it("answers a non-POST request with 405 and Allow: POST", async () => {
+    const response = await call("/mcp", { method: "GET" });
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("POST");
+    const body = (await response.json()) as JsonRpcReply;
+    expect(body.error?.code).toBe(-32000);
+  });
+});
+
+describe("per-user note isolation", () => {
+  it("keeps one user's notes invisible and immutable to another user in the same company", async () => {
+    const owners = await createNote(
+      "Karachi Foods",
+      "Ali wants a price list by Friday.",
+    );
+    const members = await createNote(
+      "Lahore Retail",
+      "Ask about the December order.",
+      { token: member.token },
+    );
+
+    // Each caller lists only their own note.
+    const ownerList = await callTool("list_notes", {});
+    expect(
+      (ownerList.body.result?.structuredContent?.notes ?? []).map(
+        (note) => note.id,
+      ),
+    ).toEqual([owners.id]);
+    const memberList = await callTool("list_notes", {}, { token: member.token });
+    expect(
+      (memberList.body.result?.structuredContent?.notes ?? []).map(
+        (note) => note.id,
+      ),
+    ).toEqual([members.id]);
+
+    // The member cannot open, read as a resource, or delete the owner's note.
+    const get = await callTool("get_note", { id: owners.id }, {
+      token: member.token,
+    });
+    expect(get.body.result?.isError).toBe(true);
+    expect(textOf(get)).toContain(`No note has ID "${owners.id}"`);
+
+    const read = await readResource(resourceUri(owners.id), {
+      token: member.token,
+    });
+    expect(read.body.error?.code).toBe(-32602);
+
+    const remove = await callTool("delete_note", { id: owners.id }, {
+      token: member.token,
+    });
+    expect(remove.body.result?.isError).toBe(true);
+    expect(textOf(remove)).toContain("nothing was deleted");
+
+    // The owner's note is untouched and still listed only for the owner.
+    expect(await env.NOTES.get(ownerNoteKey(owners.id))).not.toBeNull();
+    const ownerResources = await listResources();
+    expect(ownerResources.map((resource) => resource.uri)).toEqual([
+      resourceUri(owners.id),
+    ]);
+    const memberResources = await listResources({ token: member.token });
+    expect(memberResources.map((resource) => resource.uri)).toEqual([
+      resourceUri(members.id),
+    ]);
+  });
+
+  it("namespaces every key with the caller's company and user ID", async () => {
+    const note = await createNote("Multan Traders", "Quote for January.", {
+      token: member.token,
+    });
+
+    const memberKeys = await env.NOTES.list({ prefix: notePrefixFor(member) });
+    expect(memberKeys.keys.map((key) => key.name)).toEqual([
+      `${notePrefixFor(member)}${note.id}`,
+    ]);
+    const ownerKeys = await env.NOTES.list({ prefix: ownerPrefix() });
+    expect(ownerKeys.keys).toHaveLength(0);
+  });
+
+  it("keeps two companies apart even for the same user", async () => {
+    const user = await newUser("cross-org");
+    const ownCompany = await mintAccessToken(user, {
+      companyName: "Cross Org Trading",
+    });
+    const ownOrgId =
+      typeof ownCompany.claims.org_id === "string"
+        ? ownCompany.claims.org_id
+        : "";
+    expect(ownOrgId).not.toBe("");
+
+    const ownNote = await createNote(
+      "Own company note",
+      "Visible only in the user's own company.",
+      { token: ownCompany.token },
+    );
+
+    // The same person is also a member of the owner's company; a token for
+    // that company must not reach the note stored under their own company.
+    await addMember(user.userId, owner.orgId, "member");
+    const otherCompany = await mintAccessToken(user, {
+      organizationId: owner.orgId,
+    });
+
+    const list = await callTool("list_notes", {}, {
+      token: otherCompany.token,
+    });
+    expect(list.body.result?.structuredContent?.notes ?? []).toEqual([]);
+
+    const get = await callTool("get_note", { id: ownNote.id }, {
+      token: otherCompany.token,
+    });
+    expect(get.body.result?.isError).toBe(true);
+
+    // And the reverse: a note made in the owner's company is invisible to the
+    // same user's own-company token.
+    const sharedNote = await createNote(
+      "Owner company note",
+      "Visible only in the owner's company.",
+      { token: otherCompany.token },
+    );
+    const ownList = await callTool("list_notes", {}, {
+      token: ownCompany.token,
+    });
+    const ownIds = (ownList.body.result?.structuredContent?.notes ?? []).map(
+      (note) => note.id,
+    );
+    expect(ownIds).toEqual([ownNote.id]);
+    expect(ownIds).not.toContain(sharedNote.id);
+  });
+
+  it("never takes a company or user from tool arguments", async () => {
+    // The input schemas are strict, so a caller cannot smuggle an identity
+    // through an extra field and have the server honour it.
+    const reply = await callTool("create_note", {
+      title: "Smuggled",
+      content: "Should never be stored.",
+      orgId: owner.orgId,
+      userId: member.userId,
+    });
+
+    expect(reply.body.result?.isError).toBe(true);
+    expect(textOf(reply)).toContain("Input validation error");
+    expect((await env.NOTES.list({ prefix: ownerPrefix() })).keys).toHaveLength(0);
+  });
+
+  it("never takes identity from request metadata", async () => {
+    const reply = await rpc(
+      "tools/call",
+      {
+        name: "create_note",
+        arguments: { title: "Metadata note", content: "Body text." },
+        _meta: {
+          identity: {
+            userId: member.userId,
+            orgId: "another-company",
+            role: "owner",
+          },
+        },
+      },
+      { token: member.token },
+    );
+
+    expect(reply.body.result?.isError).toBeUndefined();
+    const note = noteOf(reply);
+    // The note still belongs to the caller named by the verified token.
+    expect(
+      await env.NOTES.get(`${notePrefixFor(member)}${note.id}`),
+    ).not.toBeNull();
+    expect(await env.NOTES.get(ownerNoteKey(note.id))).toBeNull();
+  });
+});
+
+describe("list_company_members", () => {
+  it("lets an owner list their own company's members and roles", async () => {
+    const reply = await callTool("list_company_members", {});
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.result?.isError).toBeUndefined();
+    const members = reply.body.result?.structuredContent?.members ?? [];
+    expect(reply.body.result?.structuredContent?.count).toBe(members.length);
+    expect(members.map((row) => row.userId)).toEqual(
+      expect.arrayContaining([owner.userId, member.userId, admin.userId]),
+    );
+    expect(members.find((row) => row.userId === owner.userId)?.role).toBe(
+      "owner",
+    );
+    expect(members.find((row) => row.userId === member.userId)?.role).toBe(
+      "member",
+    );
+    expect(members.find((row) => row.userId === admin.userId)?.role).toBe(
+      "admin",
+    );
+  });
+
+  it("lets an admin list the company's members", async () => {
+    const reply = await callTool("list_company_members", {}, {
+      token: admin.token,
+    });
+
+    expect(reply.body.result?.isError).toBeUndefined();
+    expect(
+      reply.body.result?.structuredContent?.members?.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("denies a member with a 403-style error and no data", async () => {
+    const reply = await callTool("list_company_members", {}, {
+      token: member.token,
+    });
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.error).toBeUndefined();
+    expect(reply.body.result?.isError).toBe(true);
+    expect(reply.body.result?.structuredContent).toBeUndefined();
+    expect(textOf(reply)).toContain("403 Forbidden");
+  });
+
+  it("never lists another company's members", async () => {
+    const outsider = await createCaller("outsider", "Outsider Trading");
+
+    const reply = await callTool("list_company_members", {});
+    const members = reply.body.result?.structuredContent?.members ?? [];
+    expect(members.map((row) => row.userId)).not.toContain(outsider.userId);
+
+    const ownReply = await callTool("list_company_members", {}, {
+      token: outsider.token,
+    });
+    const ownMembers = ownReply.body.result?.structuredContent?.members ?? [];
+    expect(ownMembers.map((row) => row.userId)).toEqual([outsider.userId]);
+  });
+
+  it("takes no arguments at all", async () => {
+    const reply = await callTool("list_company_members", {
+      organizationId: owner.orgId,
+    });
+
+    expect(reply.body.result?.isError).toBe(true);
+    expect(textOf(reply)).toContain("Input validation error");
+  });
+
+  it("requires a valid token like every other tool", async () => {
+    const reply = await callTool(
+      "list_company_members",
+      {},
+      { omitAuth: true },
+    );
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.error).toBeUndefined();
+    expect(reply.body.result?.isError).toBe(true);
+    expect(reply.body.result?.structuredContent).toBeUndefined();
+    expect(textOf(reply)).toContain("Authentication required");
+    expect(toolAuthChallengeOf(reply)).toContain(
+      `resource_metadata="${RESOURCE_METADATA_URL}"`,
+    );
   });
 });

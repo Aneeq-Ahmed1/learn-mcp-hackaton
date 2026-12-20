@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "cf dev",
     "deploy": "cf deploy",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.node.config.ts",
     "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
     "@modelcontextprotocol/server": "2.4.0",
     "agents": "0.35.1",
+    "better-auth": "1.7.30",
     "zod": "4.6.7"
   },
   "devDependencies": {
