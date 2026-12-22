@@ -1,0 +1,30 @@
+# Copy this file to .dev.vars (git-ignored) and fill in real values. Never
+# commit .dev.vars: it holds the signing secret.
+#
+# BETTER_AUTH_URL is a plain variable, not a secret: its committed default is
+# in cloudflare.config.ts, and this line overrides it locally. It must be this
+# Worker's exact origin: a bare URL with no path, no trailing slash, no query
+# and no hash, matching the URL `npm run dev` prints. https is required except
+# on loopback hosts.
+BETTER_AUTH_URL=http://localhost:5173
+
+# BETTER_AUTH_SECRET is a secret. At least 32 characters. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+
+# CIMD_RESOLVER_URL is the Node CIMD resolver's /resolve endpoint. The local
+# default is in cloudflare.config.ts; override it here if needed.
+CIMD_RESOLVER_URL=http://127.0.0.1:8790/resolve
+
+# CIMD_RESOLVER_SECRET is the shared HMAC secret (at least 32 characters) that
+# signs requests to the resolver. Set the same value in the resolver process's
+# CIMD_RESOLVER_SECRET environment variable. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+CIMD_RESOLVER_SECRET=replace-with-at-least-32-random-characters
+
+# DATABASE_URL is the Neon Postgres connection string for the business
+# database. It carries a database password, so never commit it. Locally it
+# goes here; on the deployed Worker set it with:
+#   cf workers secrets update DATABASE_URL
+# For tests, point this at a test database or a Neon branch made for the run.
+DATABASE_URL=postgresql://user:password@host.example/neondb?sslmode=require
