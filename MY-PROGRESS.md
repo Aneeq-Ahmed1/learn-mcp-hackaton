@@ -3,9 +3,9 @@
 > **Read this file and `AGENTS.md` at the start of every session.** Update this file
 > automatically after each verified task, without being asked.
 
-**Last updated:** 2026-12-12 22:45 UTC - Step 04 Gate 5 PASSED: the `learn-mcp-step-04-auth` D1 database was created in the account and bound as `AUTH_DB` in `cloudflare.config.ts`. There is nothing to migrate yet (Better Auth's schema belongs to the next prompt), so no migration was applied. **63/63 tests and typecheck exit 0**, tree otherwise clean, nothing deployed, committed, tagged or pushed.
-**Current step:** Step 04 - **the Worker is migrated to `cf` and now has its own D1 database; authentication code has not started.** Step 03 is complete (commit `721fb52`, tag `step-03-done`). Step 04's plain copy is `85810fa`, Gate 3's preparation update is `51c8b46`, and Gate 3's migration is committed and pushed as `7fa9b67` = `HEAD` = `origin/main`. Gate 4's plan and the version/D1 prechecks are done; Gate 5 created the D1 database and added the `AUTH_DB` binding.
-**Next task:** The learner reviews Gate 4/5's working-tree changes (only `step-04-auth/cloudflare.config.ts` and this file) and commits them in GitHub Desktop (no tag). Then Gate 6 = README prompt 4: install the pinned Better Auth packages (1.7.30), configure `mcp()`, `jwt()`, `cimd()` and `organization()`, then generate and apply the schema **`--local` first**. The `learn-mcp-step-04-notes` KV namespace is still missing and must exist before any deploy.
+**Last updated:** 2026-12-17 UTC - Step 04 DEPLOYED (Prompt 7). Worker `learn-mcp-step-04` live at `https://learn-mcp-step-04.dabros031.workers.dev/mcp`, Version ID `9f7abcd4-30fb-434e-9d64-0ec61713a617`. All four production variables configured: `BETTER_AUTH_URL` and `CIMD_RESOLVER_URL` as text bindings in `cloudflare.config.ts`; `BETTER_AUTH_SECRET` and `CIMD_RESOLVER_SECRET` set via secrets file on first deploy (temp file deleted). Tailscale Funnel enabled on `https://desktop-s8sal71.taila0832c.ts.net` proxying `127.0.0.1:8790`; resolver bound to loopback only. Verified: `/.well-known/oauth-protected-resource/mcp` → HTTP 200; `POST /mcp` without token → HTTP 401 with discovery pointer. `npm.cmd test` → 177 passed; `npm.cmd run typecheck` → exit 0. Client sign-in testing (Claude, Claude Desktop, ChatGPT), screenshots, defence recording, tag `step-04-done`, and form submission remain. Nothing was committed, tagged, or pushed.
+**Current step:** Step 04 - **auth, secure CIMD transport, token-protected `/mcp`, per-user notes/admin tool, own KV binding, local/remote D1 migrations, local resolver, public HTTPS resolver via Tailscale Funnel, and Worker deploy all complete in the working tree; NOT deployed to Git (no commit/tag/push); prompt 7's client-testing portion remains.** Step 03 is complete (commit `721fb52`, tag `step-03-done`). Step 04's committed history is `85810fa` (plain copy), `7fa9b67` (cf + Vite migration), `51c8b46` (Gate 3 preparation) and `ae7e29a` (Gate 5 D1 database and `AUTH_DB` binding) = `HEAD` = `origin/main`. All Step 04 work (Gates 6–7d, prompts 5–6, Gate 8 Tasks 1–3, Gate 9 setup, Prompt 7 deploy) is unstaged in `step-04-auth/` plus this file.
+**Next task:** Client sign-in testing in claude.ai, Claude Desktop, and ChatGPT; capture `claude.png` and `chatgpt.png`; record defence; tag `step-04-done` and push; submit the form.
 
 ## Snapshot
 
@@ -14,7 +14,7 @@
 | Project path | `C:\Users\D-A Bros\Desktop\learn-mcp-hackaton` |
 | GitHub fork | `Aneeq-Ahmed1/learn-mcp-hackaton` (remote `origin`) |
 | Branch | `main` |
-| HEAD / `origin/main` | `7fa9b67` "step-04: migrate to Cloudflare CLI and Vite" (the learner's commit; both the same, 0 ahead / 0 behind) |
+| HEAD / `origin/main` | `ae7e29a` "step-04: create D1 database and add AUTH_DB binding" (the learner's commit; both the same, 0 ahead / 0 behind) |
 | Tags | `step-00-done` → `e95308c`; `step-01-done` → `b23f704`; `step-02-done` → `99a653b`; `step-03-done` → `721fb52` (all pushed to `origin`) |
 | AI setup | OpenCode + DeepSeek V4.1 Flash Free (instead of Claude Code / a Claude project) |
 | Wrangler / `cf` | Steps 01 to 03 still use Wrangler 4.172.0 (and the repo root has the readiness-check Wrangler only). Step 04 now uses **`cf` 1.1.0** with Cloudflare's Vite plugin 2.0.3 and Vite 8.4.2; `cf deploy`, `cf d1 create`, `cf d1 migrations apply` and `cf workers secrets update` match the Step 04 README and AGENTS.md. |
@@ -22,15 +22,21 @@
 | Step 01 Worker (live) | `learn-mcp-step-01` → `https://learn-mcp-step-01.dabros031.workers.dev/mcp`; Version ID `3805a633-e6eb-4045-ae1b-2ad5203b5e52`; deployed 2026-12-09 17:59 UTC into account `e5a0d4953ff93761549d8ebb5ed339f1` (`dabros031@gmail.com`, subdomain `dabros031`) |
 | Step 02 Worker (live) | `learn-mcp-step-02` → `https://learn-mcp-step-02.dabros031.workers.dev/mcp`; Version ID `ad9be017-1311-4225-ac83-63efa70617c8`; deployed 2026-12-09 22:22:53 UTC into the existing account; KV binding `NOTES` → `learn-mcp-step-02-notes`, ID `66c035b09e0049b1ad5fce9e974fac64`; tools `list_notes`, `get_note`, `create_note`, `delete_note`; 39/39 tests, tested in Claude and ChatGPT 2026-12-09; production KV empty |
 | Step 03 (live) | `learn-mcp-step-03` → `https://learn-mcp-step-03.dabros031.workers.dev/mcp`; Version ID `25d9cbee-a858-435f-9647-f03e1cc4b83b`; deployed 2026-12-10 21:14:11 UTC; `compatibility_date` `2026-12-10`; KV binding `NOTES` → `learn-mcp-step-03-notes`, ID `fbec0e0724a04de3b3d9b137ac8f848c`; four tools plus `note://{id}` resources, the `summarize_notes` prompt and list-changed notifications; **63/63 tests pass**, typecheck exit 0; live read-only checks passed; client screenshots in place; client-test note deleted 2026-12-11, so production KV is empty (`count: 0`) |
-| Step 04 (migration + D1) | `step-04-auth/` is the Step 03 scaffold on the Cloudflare CLI: `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`; `NOTES` still the TEMPORARY Step 03 namespace; **`AUTH_DB` → `learn-mcp-step-04-auth`**, D1 `3d8264ab-611b-4359-ae9b-bbb8cbafb57b`, created 2026-12-12 22:44:27 UTC, 0 tables, region WEUR), `vite.config.ts`, `cf` scripts and `config: true` tests; `wrangler.jsonc`, `worker-configuration.d.ts` and the `wrangler` dependency are removed; Worker/project `learn-mcp-step-04`; **63/63 tests, typecheck exit 0**; no own KV yet, no migrations applied, not deployed |
+| Step 04 (auth + CIMD + protected MCP, deployed) | `step-04-auth/`: `cloudflare.config.ts` (`compatibilityDate` `2026-12-11`; `NOTES` → `learn-mcp-step-04-notes`, KV `0c350224653d49278d94317ce80f0a99`; `AUTH_DB` → `learn-mcp-step-04-auth`, D1 `3d8264ab-611b-4359-ae9b-bbb8cbafb57b`; `BETTER_AUTH_URL`, `CIMD_RESOLVER_URL` and secret bindings), Better Auth 1.7.30 with `jwt`/`organization`/`mcp`/`cimd` plugins, four OAuth pages, `migrations/0001` + `0002` applied to local and remote D1, the signed Node CIMD resolver (`cimd-resolver/`), verified-token `/mcp` protection (prompt 5), per-user/per-company KV notes and the admin-only `list_company_members` tool (prompt 6); **177 tests pass (161 workerd + 16 Node), typecheck exit 0**, generated schema matches `0001`; local `.dev.vars` exists (Git-ignored), Tailscale 1.106.6 installed/authenticated, resolver runs on `127.0.0.1:8790`, Funnel enabled on `https://desktop-s8sal71.taila0832c.ts.net`; **deployed** at `https://learn-mcp-step-04.dabros031.workers.dev/mcp`, Version `9f7abcd4-30fb-434e-9d64-0ec61713a617` (2026-12-17 UTC); all four production variables configured (`BETTER_AUTH_URL`, `CIMD_RESOLVER_URL` as text bindings; `BETTER_AUTH_SECRET`, `CIMD_RESOLVER_SECRET` as secrets); verified: protected-resource metadata → HTTP 200, unauthenticated `/mcp` → HTTP 401 with discovery pointer; not committed/tagged/pushed; client testing, screenshots, defence recording, tag, and form remain |
 
-Working tree: `HEAD` = `origin/main` = `7fa9b67` (0 ahead / 0 behind); Steps 00 to 03
+Working tree: `HEAD` = `origin/main` = `ae7e29a` (0 ahead / 0 behind); Steps 00 to 03
 are committed and tagged (`step-00-done` … `step-03-done`). The two root Wrangler files
 (`package.json`, `package-lock.json`) stay untracked by design and are ignored locally
 through `.git/info/exclude`; they were not changed, deleted or committed, and `.gitignore`
-is untouched. Gate 5's changes are unstaged: `step-04-auth/cloudflare.config.ts` (the new
-`AUTH_DB` D1 binding) and this `MY-PROGRESS.md`. No other Step 04 file changed;
-`node_modules/`, `.cloudflare/` and any local D1 state are gitignored.
+is untouched. Gates 6–7d's, prompts 5–6's and Gate 8 Tasks 1–3's work is unstaged/untracked inside
+`step-04-auth/` (modified `cloudflare.config.ts`, `package.json`, `package-lock.json`,
+`src/index.ts`, `test/mcp.spec.ts`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`;
+new `.dev.vars.example`, `NOTES.md`, `cimd-resolver/`, `migrations/`, `scripts/`,
+`src/auth.ts`, `src/cimd.ts`, `src/pages.ts`, `test/` files, `test/raw-sql.d.ts`) plus this
+`MY-PROGRESS.md`.
+`node_modules/`, `.cloudflare/`, any local D1 state and `.dev.vars` are gitignored.
+`.dev.vars` exists locally (Gate 9), holds the four required variable names, and its secret
+values were never displayed or read back.
 
 ## Step 00 — readiness check (complete)
 
@@ -154,13 +160,22 @@ Cloudflare Workers.
   `package.json`, both `package-lock.json` name fields, `wrangler.jsonc` `name` and
   `SERVER_INFO.name` to `learn-mcp-step-04`; `compatibility_date` was set to `2026-12-12`
   (then-current UTC) and Gate 3's migration later changed it to `2026-12-11` as instructed.
-  The `NOTES` KV binding still points at Step 03's namespace **only so the local
-  Miniflare tests run**; it is marked TEMPORARY and must be replaced with
-  `learn-mcp-step-04-notes` before any deploy.
+  At Gate 2 the `NOTES` KV binding still pointed at Step 03's namespace **only so the
+  local Miniflare tests could run**; it was marked TEMPORARY and was later replaced with
+  `learn-mcp-step-04-notes` in Gate 8 Task 2, before any deploy.
 - **Step 04 D1 binding (Gate 5, 2026-12-12):** bound by **database ID**
   (`bindings.d1({ id: "3d8264ab-…" })`), mirroring the existing `bindings.kv({ id: … })`
   style and keeping the binding stable if the database is renamed. D1 holds auth data
   only; notes stay in KV and business data moves to Neon at step 5.
+- **Step 04 KV + migrations (Gate 8 Tasks 1–3, 2026-12-17):** created Step 04's own
+  KV namespace `learn-mcp-step-04-notes` (`0c350224653d49278d94317ce80f0a99`) and replaced
+  the TEMPORARY Step 03 binding in `cloudflare.config.ts`. Applied `0002_rate-limit.sql`
+  to **local D1** (`0001_better-auth.sql` was already recorded in local state), then with
+  explicit GO applied `0001_better-auth.sql` and `0002_rate-limit.sql` to the verified
+  remote D1 database `learn-mcp-step-04-auth` (`3d8264ab-611b-4359-ae9b-bbb8cbafb57b`).
+  Both local and remote migration lists are empty; remote `d1_migrations` records both
+  files, and all 16 app tables including `rateLimit` were verified remotely. No deploy,
+  other database/resource, extra resource, secret, commit, tag or push.
 
 ## Environment notes
 
@@ -209,15 +224,26 @@ Cloudflare Workers.
   Miniflare KV. They cover the four tools, the resource template and reads, the prompt, and
   the exact notification moments. Re-run `npm.cmd test` after any source change before
   committing.
-- **Step 04 has its own D1 database but no auth code yet:** `learn-mcp-step-04-auth` →
-  `3d8264ab-611b-4359-ae9b-bbb8cbafb57b` (created 2026-12-12 22:44:27 UTC, 0 tables,
-  region `WEUR`, read replication disabled), bound as `AUTH_DB` in
-  `cloudflare.config.ts`. **No migrations exist yet** — Better Auth's schema is generated
-  in prompt 4 — so `cf d1 migrations list/apply` has nothing to act on; when it does, use
-  `--local` first, because `cf d1 migrations apply` writes remote by default. The `NOTES`
-  binding still points at Step 03's namespace **only so local Miniflare tests run**; it is
-  marked TEMPORARY and must be replaced with `learn-mcp-step-04-notes` before any deploy.
-  Do not write notes through this step until it has its own KV.
+- **Step 04 auth + CIMD in working tree, not deployed:** `learn-mcp-step-04-auth` →
+  `3d8264ab-611b-4359-ae9b-bbb8cbafb57b` is bound as `AUTH_DB`; Step 04's own `NOTES` KV
+  namespace `learn-mcp-step-04-notes` (`0c350224653d49278d94317ce80f0a99`) is bound in
+  `cloudflare.config.ts`, replacing the temporary Step 03 namespace. Both migrations
+  (`0001_better-auth.sql` and `0002_rate-limit.sql`) are applied to **local and remote D1**;
+  both migration lists are empty, remote `d1_migrations` records both files, and all
+  16 app tables including `rateLimit` were verified remotely. Always run `--local` first
+  when testing migrations because `cf d1 migrations apply` writes remote by default.
+  `.dev.vars` now exists locally (Git-ignored via `.gitignore:12`) with
+  `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `CIMD_RESOLVER_URL` and
+  `CIMD_RESOLVER_SECRET`; no values were displayed or read back. Tailscale 1.106.6 is
+  installed, authenticated and connected; Funnel is disabled (`No serve config`) after the
+  pending `tailscale funnel --bg 8790` command was stopped before approval. The Node
+  resolver is running only on `127.0.0.1:8790`, and an unsigned local `POST /resolve`
+  returned HTTP 401. Secure CIMD still needs a public HTTPS endpoint for a deployed Worker
+  with the same `CIMD_RESOLVER_SECRET`; see `step-04-auth/NOTES.md` for the setup and
+  blockers. README prompts 5 and 6 are implemented and tested locally (protected `/mcp`,
+  per-user notes + admin tool); prompt 7 (deploy and client tests) is blocked on Worker
+  secrets, a public resolver endpoint and deploy approval. Prompt 8's security review is
+  recorded in `NOTES.md`; optional prompt 9 is not started.
 - **Cloudflare auth is an OAuth login, not an API token:** `cf auth login` succeeded on
   2026-12-12 22:42 UTC for `dabros031@gmail.com` (account
   `e5a0d4953ff93761549d8ebb5ed339f1`). The OS keyring is unavailable, so the credential is
@@ -356,7 +382,7 @@ Cloudflare Workers.
      `step-03-done` (tag object `6c65519`) peels to `721fb52` and is on `origin`; the
      learner's merge with `upstream/main` is `6fc0119`; form submission is not visible from
      the repository.
-5. **Step 04: Auth (Better Auth + D1)** (in progress; own D1 created and bound, auth not started).
+5. **Step 04: Auth (Better Auth + D1)** (in progress: auth config, schema, pages, secure CIMD, protected `/mcp`, per-user notes/admin tool, own KV namespace binding and local/remote D1 migrations built and tested; not deployed; README prompt 7 remains).
    - ~~Gate 1: verify the fork includes the `cf` 1.0 migration and Step 04's updated README~~
      Done (2026-12-12): `923eb7d` is an ancestor of `HEAD`; `upstream/main` is `5a2e6d0`
      and the fork is 0 behind it; `step-04-auth/README.md` blob `37bf62e8…` matches
@@ -390,9 +416,196 @@ Cloudflare Workers.
      binding was not touched. No `migrations/` folder exists, so no migration was applied
      (Better Auth's schema is prompt 4). `npm.cmd run typecheck` exit 0 and `npm.cmd test`
      → 63/63. No deploy, secret, remote migration, commit, tag or push.
+   - ~~Gates 6–7c-4: approved plan/deviation decisions, pinned Better Auth 1.7.30, auth
+     configuration + D1 schema, Worker env/routing/pages, rate-limit migration, consent
+     re-check and `cf-connecting-ip` forwarding~~ Done (recorded 2026-12-16; details in the
+     session log).
+   - ~~Gate 7d: secure CIMD transport proven with tests; Worker wired to the signed Node
+     resolver service~~ Done (2026-12-16): 154 tests pass (138 workerd + 16 Node), typecheck
+     exit 0, schema regeneration identical. Resolver service not provisioned; prompts 5–7
+     and deploy still blocked by manual steps.
+   - ~~Prompts 5–6: protect `/mcp` with verified access tokens, resolve identity/role per
+     request, isolate notes per company/user, add admin-only `list_company_members` and
+     focused tests~~ Done (2026-12-17): **177 tests pass (161 workerd + 16 Node), typecheck
+     exit 0**; no deploy, migration, provisioning, secret, commit, tag or push. Prompt 7
+     remains blocked on manual setup.
+   - ~~Gate 8 Tasks 1–2: create Step 04's own KV namespace, bind it as `NOTES`, and apply
+     pending Step 04 migrations to local D1 only~~ Done (2026-12-17): created
+     `learn-mcp-step-04-notes` (`0c350224653d49278d94317ce80f0a99`), replaced the temporary
+     Step 03 ID in `step-04-auth/cloudflare.config.ts`, applied `0002_rate-limit.sql` with
+     `--local` (`0001_better-auth.sql` was already recorded in local D1 state), verified the
+     local migration list is empty and all 16 app tables including `rateLimit` exist;
+     **177 tests pass (161 workerd + 16 Node), typecheck exit 0**. No remote migration,
+     deploy, extra resource, secret, commit, tag or push.
+   - ~~Gate 8 Task 3: apply expected Step 04 migrations to the verified remote D1 database
+     and verify remote status/tables~~ Done (2026-12-17): `cf d1 list` confirmed
+     `learn-mcp-step-04-auth` (`3d8264ab-611b-4359-ae9b-bbb8cbafb57b`); remote migration
+     list showed only `0001_better-auth.sql` and `0002_rate-limit.sql` pending; applied both
+     remotely with GO (both ✅); post-apply migration list is empty. Remote `d1_migrations`
+     records both files and all 16 app tables including `rateLimit` were verified via
+     `cf d1 query --sql`. **177 tests pass (161 workerd + 16 Node), typecheck exit 0**.
+     No deploy, other database/resource, secret, resolver, billing change, dependency
+     update, commit, tag or push.
+   - **Prompt 7 preparation (local resolver setup) done; deploy/client testing still
+     blocked:** installed Tailscale 1.106.6 via `winget` (service running), manual browser
+     sign-in completed by the learner, and verified authenticated/connected status. Created
+     Git-ignored `.dev.vars` with two independent 32-byte secrets generated by Node crypto;
+     no secret was printed or read back. Verified `git check-ignore .dev.vars` →
+     `.gitignore:12`. Started `node --env-file=.dev.vars cimd-resolver/server.ts`; it listens
+     only on `127.0.0.1:8790`, and unsigned `POST /resolve` returns HTTP 401
+     `{"ok":false,"error":"unauthorized"}`. Tailscale Funnel is **not enabled**: it required
+     manual tailnet approval, the pending authorization flow was stopped without approving,
+     and `tailscale funnel status` reports `No serve config`. No Worker secrets, public
+     resolver URL, deploy, config edit, D1/KV change or Git operation. Prompt 7's secret
+     update commands and client checklist were listed for the learner; actual deployment and
+     Claude/ChatGPT sign-in remain for later approval.
 
 ## Session log (newest first, never delete)
 
+- **2026-12-17 UTC — Step 04 prompt 7 preparation verified (local resolver setup); next
+  incomplete official prompt remains prompt 7 (deploy and client sign-in).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and `step-04-auth/README.md`. Confirmed the next
+  incomplete official README prompt is **7. Deploy and sign in from each client**; prompt 8's
+  auth/CIMD security review is already recorded in `NOTES.md`, and prompt 9 is optional.
+  Verified this session: Tailscale `funnel status` → `No serve config` (`{}`) and status
+  backend `Running`, online; `.dev.vars` present and ignored via `.gitignore:12` (contents
+  not read); resolver listening only on `127.0.0.1:8790` (PID `19832`); unsigned
+  `POST http://127.0.0.1:8790/resolve` → **HTTP 401** with
+  `{"ok":false,"error":"unauthorized"}`. Ran `npm.cmd test` → **161/161 workerd (5 files) +
+  16/16 Node = 177 passed**; `npm.cmd run typecheck` → exit 0. Prepared the prompt 7 secret
+  update commands and client checklist without running deployment, enabling Funnel,
+  exposing secrets, changing Cloudflare config/Worker/D1/KV, or performing Git operations.
+  This file updated only for the verified local setup and remaining prompt 7 blocker.
+
+- **2026-12-17 UTC — Gate 8 Task 3 completed (Step 04 remote D1 migrations).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and `step-04-auth/README.md`. `cf d1 list` confirmed
+  the single database `learn-mcp-step-04-auth` (`3d8264ab-611b-4359-ae9b-bbb8cbafb57b`);
+  `cf d1 migrations list 3d8264ab-611b-4359-ae9b-bbb8cbafb57b` showed only the expected
+  pending files `0001_better-auth.sql` and `0002_rate-limit.sql`, so the migration guard
+  passed. With the learner's explicit GO, ran
+  `cf d1 migrations apply 3d8264ab-611b-4359-ae9b-bbb8cbafb57b` (remote); both migrations
+  returned ✅. Post-apply list returned `[]`; remote `d1_migrations` records both files at
+  `2026-12-17 11:15:12`. `cf d1 query ... --sql "select name from sqlite_master where type = 'table' order by name"`
+  verified all 16 app tables: `user`, `session`, `account`, `verification`, `jwks`,
+  `organization`, `member`, `invitation`, `oauthClient`, `oauthResource`,
+  `oauthClientResource`, `oauthRefreshToken`, `oauthAccessToken`, `oauthConsent`,
+  `oauthClientAssertion`, `rateLimit` (plus D1 internals `_cf_KV`, `d1_migrations`,
+  `sqlite_sequence`). `npm.cmd test` → **161/161 workerd (5 files) + 16/16 Node = 177
+  passed**; `npm.cmd run typecheck` → exit 0. No deploy, other database/resource, secret,
+  resolver, billing change, dependency update, root package change, commit, tag or push;
+  no unexpected migrations or blockers.
+
+- **2026-12-17 UTC — Gate 8 Tasks 1–2 completed (Step 04 KV binding + local D1 migrations).**
+  Re-read `AGENTS.md`, `MY-PROGRESS.md` and `step-04-auth/README.md`. Replaced the
+  TEMPORARY Step 03 KV binding in `step-04-auth/cloudflare.config.ts` with Step 04's own
+  `learn-mcp-step-04-notes` namespace (`0c350224653d49278d94317ce80f0a99`, created in Gate 8
+  Task 1). Inspected `migrations/0001_better-auth.sql` and `migrations/0002_rate-limit.sql`;
+  `cf d1 migrations list 3d8264ab-611b-4359-ae9b-bbb8cbafb57b --local` showed only
+  `0002_rate-limit.sql` pending. Ran `cf d1 migrations apply 3d8264ab-611b-4359-ae9b-bbb8cbafb57b --local`
+  → applied `0002_rate-limit.sql` (✅, local only; no remote migration). Verified the local
+  migration list is now empty and local D1 has all 16 app tables: `user`, `session`,
+  `account`, `verification`, `jwks`, `organization`, `member`, `invitation`, `oauthClient`,
+  `oauthResource`, `oauthClientResource`, `oauthRefreshToken`, `oauthAccessToken`,
+  `oauthConsent`, `oauthClientAssertion`, `rateLimit`; `d1_migrations` records both
+  migrations. `npm.cmd test` → **161/161 workerd (5 files) + 16/16 Node = 177 passed**;
+  `npm.cmd run typecheck` → exit 0. No remote migration, deploy, extra resource, secret,
+  dependency, commit, tag or push; no blockers.
+
+- **2026-12-17 UTC — Step 04 README prompts 5 and 6 implemented and tested locally.**
+  Added `customAccessTokenClaims` in `src/auth.ts` so access tokens carry `org_id` from
+  the consent's `referenceId` (no `role` claim) and sanitized `assertBaseURL` errors.
+  In `src/index.ts`, `/mcp` is POST-only (`405` + `Allow: POST` otherwise) and wrapped in
+  `requireMcpAuth(auth, callback, { resource: "<origin>/mcp" })`: missing tokens get `401`
+  with `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`;
+  invalid/expired/wrong-audience tokens get `401` `error="invalid_token"` with the same
+  discovery pointer. Verified claims must supply `sub` and `org_id` (else `403`); the
+  membership row is re-read from D1 `member join user` on every request (`403` if removed,
+  `500` on lookup failure), and the current role is passed with user/company as
+  `authInfo.extra.identity` into the per-request `createServer` factory, which fails closed
+  if absent. The MCP handler uses `legacy: "reject"` and tests drive the modern 2026-07-28
+  POST protocol with authenticated Bearer tokens. All notes tools/resources now use the
+  verified `org:<orgId>:user:<userId>:note:` prefix; added the zero-argument admin/owner-only
+  `list_company_members` tool returning a `403 Forbidden:` tool error for members, scoped
+  to the verified `org_id`. Expanded `test/mcp.spec.ts` (63 → 86 tests) to cover token
+  validation, missing/invalid/expired/wrong-audience tokens, missing claims, removed
+  membership, live role changes, forged role claim ignored, non-POST `405`, cross-user and
+  cross-org notes isolation via tools and resources, identity not taken from arguments or
+  `_meta`, owner/admin access, member denial, no cross-company leakage, and unauthenticated
+  denial; extended `test/oauth-continuation.spec.ts` test 15 to assert `org_id` equals the
+  created company and no `role` claim. Updated `step-04-auth/NOTES.md` and this file.
+  **Checks:** `npm.cmd test` → **161/161 workerd (5 files) + 16/16 Node = 177 passed**;
+  `npm.cmd run typecheck` → `cf workers types && tsc` exit 0. `test/auth-routes.spec.ts`
+  comment updated to the new count. **Not done, by instruction:** no deploy, no remote or
+  `--local` migration (`0002` still pending), no `.dev.vars`, no KV namespace/provisioning,
+  no secret, no commit, tag or push. Prompt 7 (deploy/client testing) remains blocked on
+  manual setup and approval.
+- **2026-12-16 17:45 UTC — Step 04 Gate 7d PASSED locally (secure CIMD transport + tests);
+  Gates 6–7c-4 log backfilled.**
+  Implemented the mandatory secure CIMD path after proving workerd cannot do an
+  IP-pinned fetch with hostname TLS verification (`expectedServerHostname` unsupported in
+  `startTls`). Added `cimd-resolver/protocol.ts` (HMAC-SHA256 signed request format,
+  header allowlists, limits, redirect rule), `cimd-resolver/handler.ts` (Web-API resolver
+  core: timestamp window, nonce replay store, payload validation, redirect refusal except
+  304, size/time limits), `cimd-resolver/server.ts` (Node HTTP/CLI wrapper using
+  `@better-auth/cimd/node`'s `fetchClientMetadataResource`; Node 22.18+ type stripping and
+  `.ts` imports verified by starting it and seeing an unauthenticated POST return 401),
+  and `src/cimd.ts` (Worker transport that validates env, signs requests, parses replies
+  strictly and maps transient failures to 502/504 for the plugin). Wired
+  `cimd({ fetchClientMetadataResource: createCimdTransport(env), metadataProfile:
+  "mcp-2026-07-28" })` after `mcp()` in `src/auth.ts`; added `CIMD_RESOLVER_URL` and
+  `CIMD_RESOLVER_SECRET` bindings/placeholders; kept DCR off. Added
+  `test/cimd.spec.ts` (Worker, in-process resolver handler) covering signing/replay,
+  payload validation, 301/302/303/307/308 refusal and 304 pass-through, size/time limits,
+  malformed metadata, SSRF client_id URLs, and successful CIMD client registration into
+  D1 with authorization continuation; added `cimd-resolver/test/node.spec.ts` + Vitest
+  Node config + test-only TLS cert fixtures proving private/mixed DNS rejection, resolve
+  once + pinned lookup (rebinding), Host/SNI and real TLS hostname verification, no
+  redirect following, 304, auth/size/time limits. `npm.cmd test` → **138/138 workerd (5
+  files) + 16/16 Node (1 file) = 154 passing**; `npm.cmd run typecheck` → `cf workers
+  types && tsc` exit 0; `npx auth@1.7.30 generate` temp output hash matched
+  `migrations/0001_better-auth.sql`. **Not done, by instruction:** no deploy, no remote
+  migration, no `--local` migration applied (`0002` still pending), no `.dev.vars`, no
+  KV namespace, no resolver provisioning/tunnel/DNS/billing, no secrets set, no commit,
+  tag or push. README prompts 5–7 (protect `/mcp`, per-user notes/admin tool, deploy and
+  client tests) remain; `step-04-auth/NOTES.md` records evidence, manual setup and
+  blockers.
+- **2026-12-16 (recorded; work done between 2026-12-12 and 2026-12-16) — Step 04 Gates
+  6–7c-4 history (backfill; this log was not updated after Gate 5).**
+  - **Gate 6 / plan decisions:** approved deviations recorded: Dynamic Client Registration
+    disabled (CIMD preferred); OAuth issuer default `/api/auth`; organization
+    `creatorRole: "owner"`; `disabledPaths: ["/token"]`;
+    `jwt({ disableSettingJwtHeader: true })`; `mcp()` `resourceSeedScope: "process"`;
+    `emailAndPassword.enabled`; personal company created at `/select-company` on first
+    authorization; `BETTER_AUTH_URL` as a `bindings.text<string>("http://localhost:5173")`
+    with dev port 5173 `strictPort`; `/mcp` matched by exact pathname first then pages
+    then `auth.handler`; config errors return 500 text naming the variable and never the
+    secret value; pages use `auth.handler` for sign-in/sign-up via `postAuthJson`,
+    preserving Accept, with `asNavigation` turning JSON `{redirect:true,url}` into a 302
+    that keeps every `Set-Cookie`.
+  - **Gate 7b (Better Auth 1.7.30 + schema):** installed exact pins
+    `better-auth@1.7.30`, `@better-auth/mcp@1.7.30`,
+    `@better-auth/oauth-provider@1.7.30` (later also `@better-auth/cimd@1.7.30`). Added
+    `src/auth.ts`, `scripts/generate-auth-schema.ts`, and generated
+    `migrations/0001_better-auth.sql` (15 tables); added `test/auth-schema.spec.ts` for
+    schema drift, plugin configuration, security config and D1 adapter initialization.
+    CIMD was initially left out pending transport proof; schema regeneration matches.
+  - **Gates 7c-1/7c-2/7c-3b (env, routing, pages):** added env bindings and validation,
+    `vite.config.ts` dev port `strictPort`, `.dev.vars.example`, Worker routing in
+    `src/index.ts`, and `src/pages.ts` with `/login`, `/sign-up`, `/select-company` and
+    `/consent` (signed OAuth query verification, same-origin POST guard, HTML escaping,
+    no-store/anti-framing/CSP headers, cookie-preserving navigation, allowlisted forwarded
+    headers, personal-company creation and continuation); added `test/auth-routes.spec.ts`
+    and `test/oauth-continuation.spec.ts`.
+  - **Gate 7c-4 (rate limit, consent, client IP):** enabled the rate limiter explicitly
+    with database storage and `cf-connecting-ip` as the IP header source; included
+    `cf-connecting-ip` in the page forwarding allowlist (mutation-tested); added shared
+    `checkActiveCompany` session + membership checks on consent GET and POST (no
+    `oauthConsent` row for anonymous/removed members; redirects preserve the query);
+    regenerated `0001_better-auth.sql` (adds the `rateLimit` table) and added idempotent
+    `0002_rate-limit.sql` for databases created before rate limiting — **not applied at
+    that gate** (later applied locally and remotely in Gate 8 Tasks 2–3). Added tests for consent re-check, generic sign-in/sign-up errors, and
+    429 `Retry-After`/`X-Retry-After` forwarding; suite reached 104 tests before Gate 7d.
+    No deploy, remote migration, secret, commit, tag or push occurred in these gates.
 - **2026-12-12 22:45 UTC — Step 04 Gate 5 PASSED (D1 database created and bound).**
   Re-read `AGENTS.md`, this file and README prompt 3. `cf auth login` (OAuth device flow;
   the learner approved in the browser) → `cf whoami` `authenticated: true`,
@@ -1142,3 +1355,5 @@ Cloudflare Workers.
 - Record commands and their real results, errors and fixes, decisions, and the next task.
 - Ask before: commits, pushes, deploys, deletions, installs, config changes.
 - Never edit bootcamp-owned files (`README.md`, `AGENTS.md`, `SUBMITTING.md`, step READMEs).
+
+## [step-06-done](https://github.com/Aneeq-Ahmed1/learn-mcp-hackaton/releases/tag/step-05-done)
